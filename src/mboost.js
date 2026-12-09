@@ -23,6 +23,13 @@ async function boostBuyLog(env, cfg, months, user, count, total, oid, source = '
   const { purchaseLog } = await import('./logimg.js');
   return purchaseLog(env, cfg, { user, product: `서버 부스트 ${months}개월`, qty: count, total, source, oid }, purchaseLogView(user, `서버 부스트 ${months}개월 × ${count}`, total, source, oid));
 }
+// 구매 경로 (웹 주문만 기록 · 없으면 디스코드) → 로그 남길 때 꺼내 쓰고 지워요
+const SRC = (oid) => `mbsrc:${oid}`;
+async function takeSource(env, oid) {
+  const r = await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind(SRC(oid)).first().catch(() => null);
+  if (r) await env.DB.prepare('DELETE FROM kv WHERE k = ?').bind(SRC(oid)).run().catch(() => {});
+  return r?.v || '디스코드';
+}
 // 부스트 로그: 1개월 · 3개월 채널로 — 사용자 · 서버 · 들어간 개수 · 걸린 시간
 const took = (sec) => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60; return h ? `${h}시간 ${m}분` : m ? `${m}분 ${x}초` : `${x}초`; };
 async function boostDetailLog(env, cfg, b, user, got, how) {
@@ -168,6 +175,7 @@ async function order(c, m, n, inviteRaw, opts = {}) {
       .bind(gid, c.uid, pid, `서버 부스트 ${m}개월 ${n}개`, n, total, now()).first();
     await env.DB.prepare('INSERT INTO boost_manual (order_id, guild_id, user_id, months, count, invite, server_id, server_name, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(o.id, gid, c.uid, m, n, code, inv.guild.id, String(inv.guild.name || '').slice(0, 100), 'pending', now()).run();
+    if (opts.source && opts.source !== '디스코드') await env.DB.prepare('INSERT OR REPLACE INTO kv (k, v, exp) VALUES (?, ?, NULL)').bind(SRC(o.id), String(opts.source)).run();
     let auto = null;
     if (autoOn(env, mc)) auto = await autoSubmit(env, cfg, o.id, m, n, code, total); // 실패하면 대리 지급으로
     await notifyAdmins(env, cfg, o.id, auto?.error);
@@ -212,6 +220,7 @@ async function finish(c, oid, status) {
       env.DB.prepare('UPDATE users SET balance = balance + ?, total_spent = MAX(0, total_spent - ?) WHERE guild_id = ? AND user_id = ?').bind(b.total, b.total, gid, b.user_id),
       env.DB.prepare('INSERT OR IGNORE INTO refunds (order_id, guild_id, amount, restocked, created_by, created_at) VALUES (?, ?, ?, 0, ?, ?)').bind(oid, gid, b.total, c.uid, now()),
     ]);
+    await takeSource(env, oid);
     await sendDM(env, b.user_id, msg(container('red', text(head('cross', '부스트를 넣지 못했어요', `주문 #${oid} · ${won(b.total)}을 잔액으로 돌려드렸어요`)), text('-# 궁금한 점은 문의 티켓으로 알려주세요')))).catch(() => {});
     await boostDetailLog(env, cfg, b, await rest(env, 'GET', `/users/${b.user_id}`).catch(() => ({ id: b.user_id })), 0, `관리자 취소 · <@${c.uid}>`);
     await adminLog(env, cfg, c.uid, '부스트 주문 취소 · 환불', `#${oid} <@${b.user_id}> ${b.months}개월 ${b.count}개 · ${won(b.total)}`).catch(() => {});
@@ -221,7 +230,7 @@ async function finish(c, oid, status) {
     await recordOrderCost(env, gid, oid, ak?.cost ?? (mboostCfg(cfg).costs[b.months] || 0) * b.count).catch(() => {});
     await sendDM(env, b.user_id, msg(container('mint', text(head('spark', '서버 부스트 완료', `${esc(b.server_name)} · ${b.months}개월 ${b.count}개`)), text('-# 서버 설정 → 서버 부스트에서 확인할 수 있어요 · 이용해주셔서 감사해요')))).catch(() => {});
     const user = await rest(env, 'GET', `/users/${b.user_id}`).catch(() => ({ id: b.user_id }));
-    await boostBuyLog(env, cfg, b.months, user, b.count, b.total, oid, '디스코드');
+    await boostBuyLog(env, cfg, b.months, user, b.count, b.total, oid, await takeSource(env, oid));
     await boostDetailLog(env, cfg, b, user, b.count, `대리 지급 · <@${c.uid}>`);
   }
   if (b.msg_channel && b.msg_id && !(c.i.message?.id === b.msg_id)) await rest(env, 'PATCH', `/channels/${b.msg_channel}/messages/${b.msg_id}`, msg(adminCard(b))).catch(() => {});
@@ -430,6 +439,7 @@ async function settle(env, b, rec, st, delivered, noRefund) {
       env.DB.prepare('UPDATE users SET balance = balance + ?, total_spent = MAX(0, total_spent - ?) WHERE guild_id = ? AND user_id = ?').bind(b.total, b.total, gid, b.user_id),
       env.DB.prepare('INSERT OR IGNORE INTO refunds (order_id, guild_id, amount, restocked, created_by, created_at) VALUES (?, ?, ?, 0, ?, ?)').bind(oid, gid, b.total, 'auto', now()),
     ]);
+    await takeSource(env, oid);
     await sendDM(env, b.user_id, msg(container('red', text(head('cross', '부스트를 넣지 못했어요', `주문 #${oid} · ${won(b.total)}을 잔액으로 돌려드렸어요`))))).catch(() => {});
     await boostDetailLog(env, cfg, b, await rest(env, 'GET', `/users/${b.user_id}`).catch(() => ({ id: b.user_id })), 0, '자동 · 실패');
     await refreshCard(env, oid);
@@ -443,7 +453,7 @@ async function settle(env, b, rec, st, delivered, noRefund) {
   await sendDM(env, b.user_id, msg(container('mint', text(head('spark', '서버 부스트 완료', `${esc(b.server_name)} · ${b.months}개월 ${got}개`)),
     refund ? text(`-# ${miss}개는 넣지 못해 ${won(refund)}을 잔액으로 돌려드렸어요`) : text('-# 서버 설정 → 서버 부스트에서 확인할 수 있어요 · 이용해주셔서 감사해요')))).catch(() => {});
   const user = await rest(env, 'GET', `/users/${b.user_id}`).catch(() => ({ id: b.user_id }));
-  await boostBuyLog(env, cfg, b.months, user, got, b.total - refund, oid, '디스코드');
+  await boostBuyLog(env, cfg, b.months, user, got, b.total - refund, oid, await takeSource(env, oid));
   await boostDetailLog(env, cfg, b, user, got, '자동');
   await refreshCard(env, oid, miss ? `${miss}개 못 넣음 · ${won(refund)} 환불` : null);
 }

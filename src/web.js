@@ -331,7 +331,7 @@ async function userApi(request, env, ctx, path, s) {
           out.push({ ...tag, status: 'pending', brec: res.rec });
           continue;
         }
-        const res = await mboostOrder(env, gid, uid, it.months, it.boosts, it.invite, { nolock: true, price: it.price || null });
+        const res = await mboostOrder(env, gid, uid, it.months, it.boosts, it.invite, { nolock: true, price: it.price || null, source: '웹' });
         if (res.changed) { out.push({ ...tag, status: 'changed', price: res.price }); continue; }
         if (res.error) { out.push({ ...tag, status: 'error', error: res.error }); continue; }
         out.push({ ...tag, status: 'pending', order: { id: res.orderId, total: res.total, product: `서버 부스트 ${it.months}개월 · ${it.boosts}개` }, server: res.server, auto: res.auto });
@@ -412,7 +412,7 @@ async function userApi(request, env, ctx, path, s) {
     if (!BOOST_ON) { // 자동 · 대리 지급 부스트
       const { mboostOrder } = await import('./mboost.js');
       const m = parseInt(body.months, 10), n = parseInt(body.boosts, 10);
-      const res = await mboostOrder(env, gid, uid, m, n, String(body.invite || ''));
+      const res = await mboostOrder(env, gid, uid, m, n, String(body.invite || ''), { source: '웹' });
       if (res.error) return err(res.error, res.busy ? 409 : 400);
       await upsertProfile(env, s.user).catch(() => {});
       return json({ order: { id: res.orderId, qty: n, total: res.total, product: `${m}개월 · ${n}개` }, status: 'pending', auto: res.auto, server: res.server, balance: res.balance, upTier: null });

@@ -2659,6 +2659,18 @@ console.log('서버 부스트 (대리 지급)');
     expect(await balOf(WU.id) === b0, '장바구니 부스트 취소 → 환불 (잔액 원래대로)');
     w = await wj('/api/web/boost/status', { sid: 's_user', body: { id: rs[0].order.id } });
     expect(w.data.status === 'failed', '장바구니 부스트 상태 확인 (boost/status)', w.data);
+    // 구매 로그 경로: 웹 주문 → 웹 (디스코드 주문은 아래 자동 처리 검사에서 디스코드)
+    await QDB.prepare("DELETE FROM kv WHERE k LIKE 'paylock:%'").run();
+    w = await wj('/api/web/boost/buy', { sid: 's_user', body: { months: 1, boosts: 2, invite: 'discord.gg/myboostsrv' } });
+    await click(`mb:done:${w.data.order.id}`, { admin: true });
+    const wl = textOf(lastCall((c) => c.path === '/channels/log_purchase/messages').body);
+    expect(wl.includes('서버 부스트 1개월 × 2') && wl.includes(`구매 로그 · 웹 · 주문 #${w.data.order.id}`) && !(await QDB.prepare('SELECT 1 FROM kv WHERE k = ?').bind(`mbsrc:${w.data.order.id}`).first()), '웹 부스트 구매 로그 경로 = 웹 (기록은 정리)', wl.slice(0, 300));
+    await QDB.prepare("DELETE FROM kv WHERE k LIKE 'paylock:%'").run();
+    w = await wj('/api/web/cart', { sid: 's_user', body: { items: [{ boost: true, months: 3, boosts: 1, invite: 'discord.gg/myboostsrv', price: 800 }] } });
+    const co = w.data.results[0].order.id;
+    await click(`mb:done:${co}`, { admin: true });
+    expect(textOf(lastCall((c) => c.path === '/channels/log_purchase/messages').body).includes(`구매 로그 · 웹 · 주문 #${co}`), '장바구니 부스트 구매 로그 경로 = 웹');
+    await QDB.prepare("UPDATE users SET balance = ? WHERE guild_id = 'g1' AND user_id = ?").bind(b0, WU.id).run();
   }
   await click('mbs:open1', { admin: true });
   r = await pick('buy:prod', [String(BPM)]);
