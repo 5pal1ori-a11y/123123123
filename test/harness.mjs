@@ -926,6 +926,24 @@ w = await wj('/api/web/kk/status', { sid: 's_admin', body: { id: woid } });
 expect(w.status === 404, '다른 사람 주문 상태 조회 차단');
 w = await wj('/api/web/kk/buy', { sid: 's_user', body: { sku: '1207048049571139584', price: 50500 } });
 expect(w.status === 400 && w.data.error.includes('부족'), '잔액 부족 차단', w.data);
+// 장바구니: 여러 장식 한 번에 결제 (항목마다 따로 · 부족하면 그 항목만 실패)
+await QDB.prepare("UPDATE users SET balance = 10000 WHERE guild_id = 'g1' AND user_id = ?").bind(WU.id).run();
+const kkN0 = KKS.orders.length;
+w = await wj('/api/web/kk/cart', { sid: 's_user', body: { items: [{ sku: SNOW, price: 3100 }, { sku: '1574557184585629726', price: 3100 }, { sku: '1207048049571139584', price: 50500 }, { sku: 'abc', price: 1 }, { sku: SNOW, price: 3100 }] } });
+const cr = w.data.results || [];
+expect(w.status === 200 && cr.length === 3, '장바구니 · 잘못된 · 중복 항목 제외', w.data);
+expect(['pending', 'delivered'].includes(cr[0].status) && ['pending', 'delivered'].includes(cr[1].status) && cr[0].order.product === 'Snow Flurries' && cr[0].order.id !== cr[1].order.id, '장바구니 · 장식마다 따로 주문', cr);
+await worker.scheduled({}, env, ctx); await flush();
+w = await wj('/api/web/kk/status', { sid: 's_user', body: { id: cr[0].order.id } });
+expect(w.data.status === 'delivered' && w.data.items[0].includes('code'), '장바구니 주문 · 지급 완료 확인', w.data);
+expect(cr[2].status === 'error' && cr[2].error.includes('부족') && w.data.balance === 10000 - 6200 && await balOf(WU.id) === 3800, '장바구니 · 잔액 부족한 항목만 실패 · 나머지 결제', w.data);
+expect(KKS.orders.length === kkN0 + 2, '장바구니 · 공급처 주문은 결제된 것만');
+w = await wj('/api/web/kk/cart', { sid: 's_user', body: { items: [{ sku: SNOW, price: 1 }] } });
+expect(w.data.results[0].status === 'changed' && w.data.results[0].price === 3100 && await balOf(WU.id) === 3800, '장바구니 · 가격이 바뀌면 결제 안 함 · 새 가격 알림', w.data);
+w = await wj('/api/web/kk/cart', { sid: 's_user', body: { items: [] } });
+expect(w.status === 400, '빈 장바구니 거부');
+w = await wj('/api/web/kk/cart', { sid: 's_user', body: { items: Array.from({ length: 11 }, (_, i) => ({ sku: String(1574550629324431000n + BigInt(i)), price: 1 })) } });
+expect(w.status === 400 && w.data.error.includes('10개'), '장바구니 · 한 번에 10개까지');
 
 r = await click('vs:kk', { admin: true });
 expect(textOf(r).includes('10,000원') && textOf(r).includes('+ 500원'), '관리자 선택장식 화면 (공급처 잔액 · 마진)', r);
