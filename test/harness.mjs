@@ -2621,7 +2621,45 @@ console.log('서버 부스트 (대리 지급)');
   r = await click('mb:mine');
   expect(textOf(r).includes('지급 완료') && textOf(r).includes('취소 · 환불'), '손님 내 부스트 주문');
   w = await wj('/api/web/shop', { sid: 's_user' });
-  expect(!w.data.products.some((p) => p.boost), '웹 상점에는 부스트 안 보임 (디스코드에서만)');
+  expect(w.data.products.some((p) => p.boost && p.id === BPM), '판매 켜면 웹 상점에도 부스트 보임', w.data.products.map((p) => p.name));
+  { // 웹 · 장바구니 부스트 (대리 지급 모드)
+    await QDB.prepare("DELETE FROM kv WHERE k LIKE 'paylock:%'").run();
+    const b0 = await balOf(WU.id);
+    w = await wj('/api/web/boost/packages', { sid: 's_user' });
+    const d1 = w.data.durations?.find((d) => d.months === 1);
+    expect(d1?.unit === 500 && d1.counts.includes(2) && d1.counts.includes(14) && w.data.auto === false, '웹 부스트 기간 · 가격 · 개수', w.data);
+    w = await wj('/api/web/boost/buy', { sid: 's_user', body: { months: 1, boosts: 2, invite: 'nope !!' } });
+    expect(w.status === 400 && await balOf(WU.id) === b0, '웹 부스트 · 잘못된 초대 링크 → 결제 안 함', w.data);
+    w = await wj('/api/web/boost/buy', { sid: 's_user', body: { months: 1, boosts: 2, invite: 'discord.gg/myboostsrv' } });
+    const wb = await QDB.prepare('SELECT * FROM boost_manual ORDER BY order_id DESC').first();
+    expect(w.status === 200 && w.data.status === 'pending' && w.data.order.id === wb.order_id && w.data.order.total === 1000 && w.data.balance === b0 - 1000 && wb.server_name === '부스트받을서버', '웹 부스트 결제 → 주문 접수 (대리 지급 대기)', w.data);
+    w = await wj('/api/web/boost/status', { sid: 's_user', body: { id: wb.order_id } });
+    expect(w.data.status === 'pending', '웹 부스트 상태 · 처리 대기', w.data);
+    await click(`mb:cancel:${wb.order_id}`, { admin: true });
+    w = await wj('/api/web/boost/status', { sid: 's_user', body: { id: wb.order_id } });
+    expect(w.data.status === 'failed' && w.data.balance === b0, '관리자 취소 → 웹 상태 환불됨', w.data);
+    // 장바구니: 가격이 바뀌면 결제 안 함
+    w = await wj('/api/web/cart', { sid: 's_user', body: { items: [{ boost: true, months: 1, boosts: 2, invite: 'discord.gg/myboostsrv', price: 900 }] } });
+    expect(w.data.results?.[0]?.status === 'changed' && w.data.results[0].price === 1000 && w.data.results[0].boost && await balOf(WU.id) === b0, '장바구니 부스트 · 가격 바뀜 → 결제 안 함', w.data);
+    // 장바구니: 부스트 2건 + 잘못된 링크 1건 (실제처럼 결제 후 3초 잠금이 있어도 한 번에 처리)
+    env.PAY_COOLDOWN = 3;
+    w = await wj('/api/web/cart', { sid: 's_user', body: { items: [
+      { boost: true, months: 1, boosts: 2, invite: 'discord.gg/myboostsrv', price: 1000 },
+      { boost: true, months: 3, boosts: 1, invite: 'discord.gg/myboostsrv', price: 800 },
+      { boost: true, months: 1, boosts: 1, invite: 'bad link !!', price: 500 },
+    ] } });
+    env.PAY_COOLDOWN = -1;
+    const rs = w.data.results || [];
+    const cb = (await QDB.prepare('SELECT * FROM boost_manual ORDER BY order_id DESC LIMIT 2').all()).results;
+    expect(rs.length === 3 && rs[0].status === 'pending' && rs[1].status === 'pending' && rs[2].status === 'error' && rs[0].order.total === 1000 && rs[1].order.total === 800 && w.data.balance === b0 - 1800 && cb.length === 2 && cb.some((b) => b.months === 3 && b.count === 1), '장바구니 부스트 여러 건 · 실패한 것만 빼고 결제 (결제 잠금에 안 막힘)', w.data);
+    w = await wj('/api/web/cart', { sid: 's_user', body: { items: [{ boost: true, months: 1, boosts: 2, invite: 'discord.gg/myboostsrv', price: 1000 }] } });
+    expect(w.status === 409 && await balOf(WU.id) === b0 - 1800, '장바구니 결제 직후 연타 → 3초 잠금으로 막힘', w.data);
+    await QDB.prepare("DELETE FROM kv WHERE k LIKE 'paylock:%'").run();
+    for (const x of rs.filter((x) => x.order)) await click(`mb:cancel:${x.order.id}`, { admin: true });
+    expect(await balOf(WU.id) === b0, '장바구니 부스트 취소 → 환불 (잔액 원래대로)');
+    w = await wj('/api/web/boost/status', { sid: 's_user', body: { id: rs[0].order.id } });
+    expect(w.data.status === 'failed', '장바구니 부스트 상태 확인 (boost/status)', w.data);
+  }
   await click('mbs:open1', { admin: true });
   r = await pick('buy:prod', [String(BPM)]);
   expect(textOf(r).includes('품절') && !textOf(r).includes('"value":"1"'), '1개월 품절로 바꾸면 못 고름');

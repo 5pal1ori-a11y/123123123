@@ -282,7 +282,7 @@ export async function purchase(env, gid, uid, pid, qty, code, opts = {}) {
   const { withPayLock } = await import('./store.js');
   return withPayLock(env, gid, uid, () => purchaseNow(env, gid, uid, pid, qty, code, opts));
 }
-async function purchaseNow(env, gid, uid, pid, qty, code, opts = {}) {
+export async function purchaseNow(env, gid, uid, pid, qty, code, opts = {}) {
   const p = await product(env, gid, pid);
   if (!p) return { error: '제품을 찾을 수 없어요' };
   if (p.kk) return { error: '선택장식은 장식을 검색해서 구매해주세요' };

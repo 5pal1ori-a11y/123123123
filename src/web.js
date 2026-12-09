@@ -1,7 +1,7 @@
 // 웹 상점 + 관리자 대시보드 (디스코드 로그인)
 import { rest, sendDM, avatarUrl } from './discord.js';
 import { msg, container, text, sep, rows, head, won, ts, now, esc, section, thumb } from './ui.js';
-import { getConfig, setConfig, getUser, ensureUser, kvGet, kvSet, kvDel, adminLog, randomKey, sendLog } from './store.js';
+import { getConfig, setConfig, getUser, ensureUser, kvGet, kvSet, kvDel, adminLog, randomKey, sendLog, withPayLock } from './store.js';
 import { categories, products, product, purchase, completePurchase, restockLog } from './vending.js';
 import { createCharge, cancelCharge, approveCharge, rejectCharge } from './charge.js';
 import { refreshPanels } from './live.js';
@@ -160,7 +160,9 @@ async function shop(env, uid) {
   const [cats, all, cfg, rt] = await Promise.all([categories(env, gid), products(env, gid), getConfig(env, gid), ratings(env, gid)]);
   const hidden = new Set(cfg.hiddenProducts || []);
   const { BOOST_ON } = await import('./boost.js');
-  const prods = all.filter((p) => !hidden.has(p.id) && (BOOST_ON || !p.boost)); // 대리 지급 부스트는 디스코드에서만
+  const { mboostOn } = await import('./mboost.js');
+  const boostOk = BOOST_ON || mboostOn(cfg); // 부스트: 토큰 방식 또는 자동 · 대리 지급 (판매 켜진 경우만)
+  const prods = all.filter((p) => !hidden.has(p.id) && (boostOk || !p.boost));
   const catIds = new Set(prods.map((p) => p.category_id));
   // 선택장식 '…원부터' (이 사람 기준 가격 · 카탈로그는 10분 캐시)
   let kkFrom = null;
@@ -293,7 +295,11 @@ async function userApi(request, env, ctx, path, s) {
     const seen = new Set();
     const items = [];
     for (const x of list) {
-      if (x?.pid != null) {
+      if (x?.boost) {
+        const it = { boost: true, months: parseInt(x.months, 10), boosts: parseInt(x.boosts, 10), invite: String(x.invite || '').slice(0, 200), price: parseInt(x.price, 10) || 0 };
+        const k = `b${it.months}:${it.boosts}:${it.invite}`;
+        if (it.months > 0 && it.boosts > 0 && it.invite && !seen.has(k)) { seen.add(k); items.push(it); }
+      } else if (x?.pid != null) {
         const it = { pid: parseInt(x.pid, 10), qty: parseInt(x.qty, 10) || 1, price: parseInt(x.price, 10) || 0 };
         if (it.pid > 0 && it.qty >= 1 && it.qty <= 1000 && !seen.has(`p${it.pid}`)) { seen.add(`p${it.pid}`); items.push(it); }
       } else {
@@ -304,34 +310,69 @@ async function userApi(request, env, ctx, path, s) {
     if (!items.length) return err('장바구니가 비어 있어요');
     if (items.length > 10) return err('한 번에 10개까지 구매할 수 있어요');
     const out = [];
-    let ups = [];
+    const ups = [];
+    const paid = []; // 결제된 일반 상품 (지급 · 로그는 잠금을 푼 뒤)
+    const { purchaseNow } = await import('./vending.js');
+    const { kkPurchaseNow } = await import('./kk.js');
+    const { BOOST_ON } = await import('./boost.js');
+    const { mboostOrder } = await import('./mboost.js');
+    // 결제 잠금은 장바구니 전체에 한 번만 (항목마다 잡으면 끝난 뒤 3초 잠금에 다음 항목이 막혀요)
+    const locked = await withPayLock(env, gid, uid, async () => {
     for (const it of items) {
+      if (it.boost) {
+        const tag = { boost: true, months: it.months, boosts: it.boosts, invite: it.invite };
+        if (BOOST_ON) {
+          const cfg = await getConfig(env, gid);
+          const unit = unitOf(cfg, it.months);
+          if (unit != null && it.price && unit * it.boosts !== it.price) { out.push({ ...tag, status: 'changed', price: unit * it.boosts }); continue; }
+          const res = await boostPurchase(env, gid, s.user, it.months, it.boosts, it.invite, '웹');
+          if (res.error) { out.push({ ...tag, status: 'error', error: res.error }); continue; }
+          if (res.upTier) ups.push(res.upTier);
+          out.push({ ...tag, status: 'pending', brec: res.rec });
+          continue;
+        }
+        const res = await mboostOrder(env, gid, uid, it.months, it.boosts, it.invite, { nolock: true, price: it.price || null });
+        if (res.changed) { out.push({ ...tag, status: 'changed', price: res.price }); continue; }
+        if (res.error) { out.push({ ...tag, status: 'error', error: res.error }); continue; }
+        out.push({ ...tag, status: 'pending', order: { id: res.orderId, total: res.total, product: `서버 부스트 ${it.months}개월 · ${it.boosts}개` }, server: res.server, auto: res.auto });
+        continue;
+      }
       if (it.pid) {
         const p = await product(env, gid, it.pid);
         if (!p) { out.push({ pid: it.pid, status: 'error', error: '판매하지 않는 상품이에요' }); continue; }
         if (it.price && p.price !== it.price) { out.push({ pid: it.pid, status: 'changed', price: p.price }); continue; }
-        const res = await purchase(env, gid, uid, it.pid, it.qty, null);
-        if (res.busy) { out.push({ pid: it.pid, status: 'error', error: '다른 결제가 처리 중이에요' }); continue; }
+        const res = await purchaseNow(env, gid, uid, it.pid, it.qty, null);
         if (res.error) { out.push({ pid: it.pid, status: 'error', error: res.error }); continue; }
-        await upsertProfile(env, s.user).catch(() => {});
-        const done = await completePurchase(env, ctx, gid, s.user, res, '웹');
-        if (done.upTier) ups.push(done.upTier);
-        out.push({ pid: it.pid, status: 'delivered', order: { id: res.order.id, qty: res.order.qty, total: res.order.total, product: res.product.name }, items: res.items || [], autoPending: res.autoPending || 0, autoRefund: res.autoRefund || 0, dmOk: done.dmOk, banner: res.banner ? { days: res.banner.days } : null });
+        const x = { pid: it.pid, status: 'delivered', order: { id: res.order.id, qty: res.order.qty, total: res.order.total, product: res.product.name }, items: res.items || [], autoPending: res.autoPending || 0, autoRefund: res.autoRefund || 0, banner: res.banner ? { days: res.banner.days } : null };
+        out.push(x); paid.push([x, res]);
         continue;
       }
-      const res = await kkPurchase(env, gid, s.user, it.sku, it.price, '웹');
+      const res = await kkPurchaseNow(env, gid, s.user, it.sku, it.price, '웹');
       if (res.changed) out.push({ sku: it.sku, status: 'changed', price: res.price });
       else if (res.error) out.push({ sku: it.sku, status: 'error', error: res.error, lack: res.lack || 0 });
       else { out.push({ sku: it.sku, status: 'pending', rec: res.rec }); if (res.upTier) ups.push(res.upTier); }
     }
-    if (out.some((x) => x.rec)) await upsertProfile(env, s.user).catch(() => {});
-    const done = await Promise.all(out.map((x) => (x.rec ? kkWait(env, x.rec, 15000).catch(() => ({ status: 'pending' })) : null)));
+    return { ok: true };
+    });
+    if (locked.busy) return err(locked.error, 409);
+    if (out.some((x) => x.status !== 'changed' && x.status !== 'error')) await upsertProfile(env, s.user).catch(() => {});
+    for (const [x, res] of paid) {
+      const done = await completePurchase(env, ctx, gid, s.user, res, '웹');
+      if (done.upTier) ups.push(done.upTier);
+      x.dmOk = done.dmOk;
+    }
+    const done = await Promise.all(out.map((x) => (x.rec ? kkWait(env, x.rec, 15000).catch(() => ({ status: 'pending' }))
+      : x.brec ? boostWait(env, x.brec, 15000).catch(() => ({ status: 'pending' })) : null)));
     const u = await getUser(env, gid, uid);
     const up = ups.at(-1);
     return json({
       balance: u.balance,
       upTier: up ? { name: up.name, discount: up.discount } : null,
       results: out.map((x, i) => {
+        if (x.brec) {
+          const r = done[i];
+          return { boost: true, months: x.months, boosts: x.boosts, invite: x.invite, status: r.status === 'done-elsewhere' ? 'completed' : r.status, order: { id: x.brec.oid, total: x.brec.price, product: `서버 부스트 ${x.months}개월 · ${x.boosts}개` } };
+        }
         if (!x.rec) return x;
         const r = done[i];
         return { sku: x.sku, status: r.status === 'done-elsewhere' ? 'delivered' : r.status, order: { id: x.rec.oid, total: x.rec.price, product: x.rec.name }, items: r.codes || [], dmOk: r.dmOk !== false };
@@ -350,6 +391,13 @@ async function userApi(request, env, ctx, path, s) {
 
   // 서버 부스트
   if (path === 'boost/packages') {
+    const { BOOST_ON } = await import('./boost.js');
+    if (!BOOST_ON) {
+      const { mboostPackages } = await import('./mboost.js');
+      const pk = await mboostPackages(env, gid);
+      if (!pk.on) return err('지금은 서버 부스트를 판매하지 않아요');
+      return json({ durations: pk.durations, auto: pk.auto });
+    }
     const cfg = await getConfig(env, gid);
     const durations = [];
     for (const m of MONTHS) {
@@ -360,6 +408,15 @@ async function userApi(request, env, ctx, path, s) {
   }
   if (path === 'boost/buy') {
     const b2 = await blocked(); if (b2) return b2;
+    const { BOOST_ON } = await import('./boost.js');
+    if (!BOOST_ON) { // 자동 · 대리 지급 부스트
+      const { mboostOrder } = await import('./mboost.js');
+      const m = parseInt(body.months, 10), n = parseInt(body.boosts, 10);
+      const res = await mboostOrder(env, gid, uid, m, n, String(body.invite || ''));
+      if (res.error) return err(res.error, res.busy ? 409 : 400);
+      await upsertProfile(env, s.user).catch(() => {});
+      return json({ order: { id: res.orderId, qty: n, total: res.total, product: `${m}개월 · ${n}개` }, status: 'pending', auto: res.auto, server: res.server, balance: res.balance, upTier: null });
+    }
     const res = await boostPurchase(env, gid, s.user, parseInt(body.months, 10), parseInt(body.boosts, 10), String(body.invite || ''), '웹');
     if (res.error) return err(res.error);
     await upsertProfile(env, s.user).catch(() => {});
@@ -375,6 +432,9 @@ async function userApi(request, env, ctx, path, s) {
     const oid = parseInt(body.id, 10);
     const o = await env.DB.prepare('SELECT o.id, (SELECT 1 FROM refunds r WHERE r.order_id = o.id) AS refunded FROM orders o WHERE o.id = ? AND o.guild_id = ? AND o.user_id = ?').bind(oid, gid, uid).first();
     if (!o) return err('주문을 찾을 수 없어요', 404);
+    const { mboostStatusOf } = await import('./mboost.js');
+    const ms = await mboostStatusOf(env, oid);
+    if (ms) return json({ status: o.refunded ? 'failed' : ms, balance: (await getUser(env, gid, uid)).balance });
     const pend = await boostPendingOf(env, oid);
     const u = await getUser(env, gid, uid);
     return json({ status: o.refunded ? 'failed' : pend ? 'pending' : 'completed', balance: u.balance });

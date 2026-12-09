@@ -124,7 +124,27 @@ async function confirmView(c, mc, m, n) {
   ));
 }
 
-async function order(c, m, n, inviteRaw) {
+// 웹 · 장바구니: 기간별 1개 가격과 지금 고를 수 있는 개수
+export async function mboostPackages(env, gid) {
+  const mc = mboostCfg(await getConfig(env, gid));
+  const durations = [];
+  for (const m of MONTHS) {
+    const av = mc.on ? await available(env, mc, m) : 0;
+    durations.push({ months: m, unit: mc.prices[m], counts: COUNTS.filter((n) => n <= av && n <= mc.max) });
+  }
+  return { on: mc.on, auto: autoOn(env, mc), durations };
+}
+export const mboostPrice = (cfg, m) => (MONTHS.includes(m) ? mboostCfg(cfg).prices[m] : null);
+// 웹 주문 (nolock: 장바구니가 결제 잠금을 이미 잡은 경우)
+export const mboostOrder = (env, gid, uid, m, n, invite, opts = {}) => order({ env, gid, uid }, m, n, invite, opts);
+// 웹 주문 상태: completed · failed · pending
+export async function mboostStatusOf(env, oid) {
+  const b = await env.DB.prepare('SELECT status FROM boost_manual WHERE order_id = ?').bind(oid).first();
+  if (!b) return null;
+  return b.status === 'done' ? 'completed' : b.status === 'canceled' ? 'failed' : 'pending';
+}
+
+async function order(c, m, n, inviteRaw, opts = {}) {
   const { env, gid } = c;
   const cfg = await getConfig(env, gid);
   const mc = mboostCfg(cfg);
@@ -137,7 +157,8 @@ async function order(c, m, n, inviteRaw) {
   const inv = await rest(env, 'GET', `/invites/${code}?with_counts=true`).catch(() => null);
   if (!inv?.guild) return { error: '열리지 않는 초대 링크예요. 만료되지 않는 링크로 다시 넣어주세요' };
   const total = mc.prices[m] * n;
-  return withPayLock(env, gid, c.uid, async () => {
+  if (opts.price != null && opts.price !== total) return { changed: true, price: total };
+  const run = async () => {
     await ensureUser(env, gid, c.uid).run();
     const paid = await env.DB.prepare('UPDATE users SET balance = balance - ?, total_spent = total_spent + ? WHERE guild_id = ? AND user_id = ? AND balance >= ?')
       .bind(total, total, gid, c.uid, total).run();
@@ -151,7 +172,8 @@ async function order(c, m, n, inviteRaw) {
     if (autoOn(env, mc)) auto = await autoSubmit(env, cfg, o.id, m, n, code, total); // 실패하면 대리 지급으로
     await notifyAdmins(env, cfg, o.id, auto?.error);
     return { orderId: o.id, total, server: inv.guild.name, balance: (await getUser(env, gid, c.uid)).balance, auto: !!auto?.ok };
-  });
+  };
+  return opts.nolock ? run() : withPayLock(env, gid, c.uid, run);
 }
 
 function adminCard(b, user) {

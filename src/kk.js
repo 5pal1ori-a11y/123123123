@@ -170,7 +170,7 @@ export async function kkPurchase(env, gid, user, sku, shown, source, itoken) {
   const { withPayLock } = await import('./store.js');
   return withPayLock(env, gid, user.id, () => kkPurchaseNow(env, gid, user, sku, shown, source, itoken));
 }
-async function kkPurchaseNow(env, gid, user, sku, shown, source, itoken) {
+export async function kkPurchaseNow(env, gid, user, sku, shown, source, itoken) {
   const cfg = await getConfig(env, gid);
   const pid = kkPid(cfg);
   if (!pid) return { error: '선택장식이 준비되지 않았어요' };

@@ -547,7 +547,7 @@ main.app{min-height:calc(100vh - 60px);padding-bottom:var(--s12)}
 .kk-media{display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#EEF2FF,#F8FAFC);aspect-ratio:4/3;border-radius:var(--r-card);overflow:hidden}.kk-media img{max-width:70%;max-height:80%;object-fit:contain}
 .login-legal{font-size:12.5px;color:var(--text-3);text-align:center;margin:14px 0 0}.login-legal a,.login-foot a{color:var(--text-2);text-decoration:underline;text-underline-offset:2px}
 .site-foot{display:flex;justify-content:center;gap:10px;padding:40px 16px 28px;font-size:12.5px;color:var(--text-3)}.site-foot a{color:var(--text-2);text-decoration:none}.site-foot a:hover{color:var(--text)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:14px;font-weight:550;color:var(--text);cursor:pointer;transition:border-color .15s,background .15s}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface,#fff);font:inherit;font-size:14px;font-weight:550;color:var(--text);cursor:pointer;transition:border-color .15s,background .15s}
 .chip:hover{border-color:var(--primary)}.chip.on{background:var(--primary);border-color:var(--primary);color:#fff}.chip:focus-visible{outline:none;box-shadow:0 0 0 3px var(--primary-r)}
 
 /* ── 햄버거 메뉴 · 드로어 ── */
@@ -1241,6 +1241,11 @@ div.ct-tile{cursor:default}
 .note-blue{border-color:var(--line)}
 .note-blue b,.note-green b,.note-amber b,.note-red b{color:var(--text)}
 .pay-bar .k{white-space:nowrap}
+.pay-bar .v{white-space:nowrap}
+@media(max-width:480px){.pay-bar{gap:10px}.pay-bar .btn{min-width:0;padding:0 16px}.pay-bar #pCart{margin-left:0}.pay-bar .v{font-size:18px}}
+/* 장바구니 · 부스트 초대 링크 줄 */
+.ct-sub{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text-3);margin-top:2px;min-width:0}.ct-sub svg{width:13px;height:13px;flex:none}.ct-sub span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-row .dk-price .faint{font-size:12px;margin-left:6px}
 </style>
 </head>
 <body>
@@ -1903,12 +1908,28 @@ function boostView(note) {
     <div class="field"><div class="label">기간</div><div class="seg" role="tablist">${BST.durs.map((x) => `<button class="${BST.m === x.months ? 'on' : ''}" ${x.counts.length ? '' : 'disabled'} onclick="BST.m=${x.months};boostView()">${x.months}개월 · 개당 ${won(x.unit)}</button>`).join('')}</div></div>
     <div class="field"><div class="label">부스트 개수<span class="aux">레벨 1 · 2개 / 레벨 2 · 7개 / 레벨 3 · 14개</span></div>
       <div class="chips">${counts.length ? counts.map((n) => `<button class="chip ${BST.n === n ? 'on' : ''}" onclick="BST.n=${n};boostView()">${n}개</button>`).join('') : '<span class="muted">지금은 이 기간의 부스트 재고가 부족해요</span>'}</div></div>
-    <div class="field"><label class="label" for="bInv">내 서버 초대 링크</label><input class="input" id="bInv" placeholder="discord.gg/abcd" value="${esc(BST.invite)}" oninput="BST.invite=this.value;clearErr(this.closest('.field'))"><div class="help">${ic('info')}<span>만료되지 않는 초대 링크를 넣어주세요. 반영까지 잠시 걸릴 수 있어요.</span></div></div>
+    <div class="field"><label class="label" for="bInv">내 서버 초대 링크</label><input class="input" id="bInv" placeholder="discord.gg/abcd" value="${esc(BST.invite)}" oninput="BST.invite=this.value;clearErr(this.closest('.field'));if($('#pCart'))$('#pCart').outerHTML=bCartBtn()"><div class="help">${ic('info')}<span>만료되지 않는 초대 링크를 넣어주세요. 반영까지 잠시 걸릴 수 있어요.</span></div></div>
     ${d && BST.n ? `<dl class="receipt"><div class="kv"><dt>${BST.m}개월 · ${BST.n}개</dt><dd class="num">${won(d.unit)} × ${BST.n}</dd></div><div class="kv total"><dt>최종 결제 금액</dt><dd class="num">${won(price)}</dd></div><div class="kv"><dt>구매 후 잔액</dt><dd class="num" style="${ME.balance - price < 0 ? 'color:var(--danger)' : ''}">${ME.balance - price < 0 ? `${won(price - ME.balance)} 부족` : won(ME.balance - price)}</dd></div></dl>` : ''}
     ${note ? `<div class="note note-amber" style="margin-top:12px">${ic('alert')}<div>${esc(note)}</div></div>` : ''}`,
     `<div class="pay-bar"><div class="grow"><div class="k">최종 결제 금액</div><div class="v">${price ? won(price) : '—'}</div></div>${price && ME.balance < price
       ? `<a class="btn btn-primary btn-lg" href="#/charge" onclick="closeLayer(true)">${ic('wallet')}충전하기</a>`
-      : `<button class="btn btn-primary btn-lg" onclick="boostPay(this)" ${!any || ME.blocked ? 'disabled' : ''}>부스트 올리기</button>`}</div>`);
+      : `${bCartBtn()}<button class="btn btn-primary btn-lg" onclick="boostPay(this)" ${!any || ME.blocked ? 'disabled' : ''}>부스트 올리기</button>`}</div>`);
+}
+// 장바구니: 기간 · 개수 · 초대 링크가 정해진 부스트 한 건
+function bEntry() {
+  const d = BST.durs?.find((x) => x.months === BST.m);
+  if (!d || !BST.n) return null;
+  return { boost: true, months: BST.m, boosts: BST.n, invite: BST.invite.trim(), unit: d.unit, price: d.unit * BST.n, name: `서버 부스트 ${BST.m}개월 · ${BST.n}개`, kind: '서버 부스트', img: BOOST_IMG };
+}
+const bCartBtn = () => { const e = bEntry(); return e && e.invite && cartHas(bkey(e))
+  ? `<button class="btn btn-secondary btn-lg" id="pCart" onclick="openCart()">${ic('check')}담음</button>`
+  : `<button class="btn btn-accent btn-lg" id="pCart" onclick="boostCart()">${ic('plus')}담기</button>`; };
+function boostCart() {
+  const e = bEntry();
+  if (!e) return boostView('기간과 개수를 골라주세요');
+  if (!e.invite) { fieldErr('#bInv', '서버 초대 링크를 입력해주세요'); return; }
+  if (!/^(https?:\/\/)?(www\.)?(discord(app)?\.(gg|com\/invite)\/)?[A-Za-z0-9-]{2,32}\/?$/.test(e.invite)) { fieldErr('#bInv', '초대 링크를 확인해주세요 (예: discord.gg/abcd)'); return; }
+  if (cartPush(e) && $('#pCart')) $('#pCart').outerHTML = bCartBtn();
 }
 async function boostPay(btn) {
   if (!BST.m || !BST.n) return boostView('기간과 개수를 골라주세요');
@@ -1932,7 +1953,7 @@ function boostDone(r, ok) {
   refreshMe().then(renderNav).catch(() => {});
 }
 function boostPending(r) {
-  setPanel('부스트 처리 중', `<div class="success"><div class="ring">${ic('clock')}</div><h2 class="h2">부스트를 올리고 있어요</h2><p>주문 번호 <b class="num" style="color:var(--text)">#${r.order.id}</b> · 보통 몇 분 안에 완료돼요.</p></div>
+  setPanel('부스트 처리 중', `<div class="success"><div class="ring">${ic('clock')}</div><h2 class="h2">부스트를 올리고 있어요</h2><p>주문 번호 <b class="num" style="color:var(--text)">#${r.order.id}</b> · ${r.auto === false ? '담당자가 확인 후 넣어드려요 (보통 몇 분 ~ 몇 시간)' : '보통 몇 분 안에 완료돼요'}.</p></div>
     <dl class="receipt"><div class="kv"><dt>부스트</dt><dd>${esc(r.order.product)}</dd></div><div class="kv"><dt>결제 금액</dt><dd class="num">${won(r.order.total)}</dd></div><div class="kv"><dt>남은 잔액</dt><dd class="num">${won(r.balance)}</dd></div></dl>
     <div class="note note-blue" style="margin-top:14px">${ic('send')}<div>완료되면 <b>디스코드 DM</b>으로 알려드려요. 실패하면 자동으로 환불돼요. 이 창을 닫아도 괜찮아요.</div></div>`,
   `<div class="row"><button class="btn btn-secondary btn-lg grow" onclick="closeLayer()">닫기</button><a class="btn btn-dark btn-lg grow" href="#/me/orders">구매 내역 보기</a></div>`);
@@ -2265,14 +2286,16 @@ function decoRender() {
 let CART = null;
 const CART_MAX = 10;
 const cartKey = () => `cart:${ME?.user?.id || ''}`;
-const ckey = (x) => (x.pid ? `p${x.pid}` : String(x.sku));
+const bkey = (x) => `b${x.months}:${x.boosts}:${x.invite}`;
+const ckey = (x) => (x.boost ? bkey(x) : x.pid ? `p${x.pid}` : String(x.sku));
 const unitOf = (x) => (x.pid ? disc(x.price, x) : x.price);
 const lineOf = (x) => unitOf(x) * (x.pid ? x.qty : 1);
+const BOOST_IMG = '/img/p_boost.jpg?v=2';
 function cartLoad() {
   if (CART) return CART;
   try { CART = JSON.parse(localStorage.getItem(cartKey()) || '[]'); } catch { CART = []; }
   if (!Array.isArray(CART)) CART = [];
-  CART = CART.filter((x) => x && (x.pid ? Number(x.pid) > 0 && x.qty >= 1 : /^\d{15,22}$/.test(String(x.sku)))).slice(0, CART_MAX);
+  CART = CART.filter((x) => x && (x.boost ? x.months > 0 && x.boosts > 0 && !!x.invite : x.pid ? Number(x.pid) > 0 && x.qty >= 1 : /^\d{15,22}$/.test(String(x.sku)))).slice(0, CART_MAX);
   return CART;
 }
 function cartSave() { try { localStorage.setItem(cartKey(), JSON.stringify(CART || [])); } catch {} paintCartBtn(); }
@@ -2318,9 +2341,14 @@ function paintCartBtn() {
   b.setAttribute('aria-label', `장바구니 ${n}개`);
 }
 const cartTotal = () => cartLoad().reduce((a, x) => a + lineOf(x), 0);
-const cartThumb = (x) => (x.pid ? `<img class="dk-cover" src="${esc(x.img)}" alt="" loading="lazy">` : `<span class="ct-sc">${decoThumb(x)}</span>`);
+const cartThumb = (x) => (x.pid || x.boost ? `<img class="dk-cover" src="${esc(x.img)}" alt="" loading="lazy">` : `<span class="ct-sc">${decoThumb(x)}</span>`);
 function cartLine(x) {
   const k = ckey(x);
+  if (x.boost) {
+    return `<div class="ct-row"><div class="ct-tile">${cartThumb(x)}</div>
+      <div class="grow"><small>${esc(x.kind || '서버 부스트')}</small><b>${esc(x.name)}</b><div class="ct-sub">${ic('msg')}<span>${esc(x.invite)}</span></div><div class="dk-price"><b class="num">${won(x.price)}</b><span class="faint num">${won(x.unit)} × ${x.boosts}</span></div></div>
+      <button class="btn btn-ghost btn-icon btn-sm" onclick="cartRemove(${q(k)})" aria-label="${esc(x.name)} 빼기">${ic('x')}</button></div>`;
+  }
   if (x.pid) {
     const u = unitOf(x);
     return `<div class="ct-row"><button class="ct-tile" onclick="openProductAny(${x.pid})" aria-label="${esc(x.name)} 보기">${cartThumb(x)}</button>
@@ -2341,7 +2369,7 @@ function cartBody() {
   const list = cartLoad();
   if (!list.length) return `<div id="cartBody">${empty('bag', '장바구니가 비어 있어요', '마음에 드는 장식과 상품을 담아 두고 한 번에 결제해 보세요', `<button class="btn btn-secondary btn-sm" onclick="closeLayer();go('#/')">${ic('sparkle')}상점 둘러보기</button>`)}</div>`;
   const total = cartTotal(), after = ME.balance - total;
-  const saved = list.reduce((a, x) => a + (x.pid ? (x.price - unitOf(x)) * x.qty : Math.max(0, (x.regular || 0) - x.price)), 0);
+  const saved = list.reduce((a, x) => a + (x.boost ? 0 : x.pid ? (x.price - unitOf(x)) * x.qty : Math.max(0, (x.regular || 0) - x.price)), 0);
   const hasP = list.some((x) => x.pid);
   return `<div id="cartBody"><div class="ct-list">${list.map(cartLine).join('')}</div>
     <dl class="receipt ct-sum"><div class="kv"><dt>상품 금액 · ${list.length}개</dt><dd class="num">${won(total)}</dd></div>
@@ -2358,17 +2386,17 @@ function cartFoot() {
     : `<button class="btn btn-primary btn-lg" onclick="cartPay(this)" ${ME.blocked ? 'disabled' : ''}>${list.length}개 구매하기</button>`}</div>`;
 }
 function openCart() { openPanel('장바구니', cartBody(), cartFoot()); }
-const rkey = (x) => (x.pid ? `p${x.pid}` : String(x.sku));
+const rkey = (x) => (x.boost ? bkey(x) : x.pid ? `p${x.pid}` : String(x.sku));
 async function cartPay(btn) {
   const snap = cartLoad().map((x) => ({ ...x }));
   await busy(btn, async () => {
     let r;
-    try { r = await api('/api/web/cart', { items: snap.map((x) => (x.pid ? { pid: x.pid, qty: x.qty, price: x.price } : { sku: x.sku, price: x.price })) }); }
+    try { r = await api('/api/web/cart', { items: snap.map((x) => (x.boost ? { boost: true, months: x.months, boosts: x.boosts, invite: x.invite, price: x.price } : x.pid ? { pid: x.pid, qty: x.qty, price: x.price } : { sku: x.sku, price: x.price })) }); }
     catch (e) { toast(e.message, 'err'); return; }
     ME.balance = r.balance; renderNav();
     for (const x of r.results) {
       const k = rkey(x);
-      if (x.status === 'changed') { const c = CART.find((y) => ckey(y) === k); if (c) c.price = x.price; }
+      if (x.status === 'changed') { const c = CART.find((y) => ckey(y) === k); if (c) { c.price = x.price; if (c.boost) c.unit = Math.round(x.price / c.boosts); } }
       else if (x.status !== 'error') CART = CART.filter((y) => ckey(y) !== k);
     }
     cartSave();
@@ -2376,24 +2404,27 @@ async function cartPay(btn) {
     cartDone(r, snap);
   }, '결제 중…');
 }
-const CART_ST = { delivered: ['지급 완료', 's-green'], pending: ['준비 중', 's-amber'], failed: ['환불됨', 's-red'], changed: ['가격 바뀜', 's-amber'], error: ['결제 안 됨', 's-red'] };
+const rid = (x) => rkey(x).replace(/[^\w-]/g, '_');
+const CART_ST = { delivered: ['지급 완료', 's-green'], completed: ['부스트 완료', 's-green'], pending: ['준비 중', 's-amber'], failed: ['환불됨', 's-red'], changed: ['가격 바뀜', 's-amber'], error: ['결제 안 됨', 's-red'] };
 function cartRow(x, it) {
   const [t, k] = CART_ST[x.status] || CART_ST.error;
-  const why = x.status === 'pending' ? '준비되면 디스코드 DM과 구매 내역으로 보내드려요'
+  const why = x.boost && x.status === 'pending' ? `${x.server ? `${esc(x.server)} · ` : ''}${x.auto === false ? '담당자가 확인 후 넣어드려요 · 완료되면 DM으로 알려드려요' : '부스트를 넣고 있어요 · 보통 몇 분 안에 끝나요'}`
+    : x.boost && x.status === 'completed' ? `${esc(x.invite)} · 서버 설정 → 서버 부스트에서 확인할 수 있어요`
+    : x.status === 'pending' ? '준비되면 디스코드 DM과 구매 내역으로 보내드려요'
     : x.status === 'failed' ? `지급하지 못해 ${won(x.order?.total || 0)}을 잔액으로 돌려드렸어요`
     : x.status === 'changed' ? `가격이 ${won(x.price)}으로 바뀌었어요 · 장바구니에 남겨뒀어요`
     : x.status === 'error' ? `${esc(x.error || '결제하지 못했어요')} · 장바구니에 남겨뒀어요`
     : x.banner ? (x.dmOk ? 'DM으로 상단배너 등록 버튼을 보냈어요' : 'DM이 막혀 있어 등록 버튼을 보내지 못했어요 · 디스코드에서 문의해주세요')
     : x.pid && x.order ? `${num(x.order.qty)}개 · ${won(x.order.total)}${x.autoPending ? ` · ${x.autoPending}개는 준비되면 DM으로 보내드려요` : ''}${x.autoRefund ? ` · ${won(x.autoRefund)} 환불` : ''}` : '';
-  const thumb = it ? (it.pid ? cartThumb(it) : `<span class="ct-sc">${decoThumb(it)}</span>`) : '';
-  return `<div class="cd-row" id="cd${esc(rkey(x))}"><div class="ct-row"><div class="ct-tile ${it && !it.pid ? `dk-tile dk-${esc(it.cat)}` : ''}">${thumb}</div>
+  const thumb = it ? cartThumb(it) : x.boost ? `<img class="dk-cover" src="${BOOST_IMG}" alt="">` : '';
+  return `<div class="cd-row" id="cd${rid(x)}"><div class="ct-row"><div class="ct-tile ${it && it.sku ? `dk-tile dk-${esc(it.cat)}` : ''}">${thumb}</div>
       <div class="grow"><small>${esc(it?.kind || '상품')}</small><b>${esc(it?.name || x.order?.product || '')}</b>${why ? `<p>${why}</p>` : ''}</div><span class="status ${k}">${t}</span></div>
     ${x.status === 'delivered' && x.items?.length ? `<div class="links">${x.items.map((c, i) => `<div class="link-row"><span class="idx num">${i + 1}</span><code>${esc(c)}</code><button class="btn btn-secondary btn-icon btn-sm" onclick="copyText(${q(c)},this)" aria-label="${i + 1}번 복사">${ic('copy')}</button></div>`).join('')}</div>` : ''}</div>`;
 }
 function cartDone(r, snap) {
   const by = new Map(snap.map((x) => [ckey(x), x]));
   const paid = r.results.filter((x) => x.order);
-  const ok = r.results.filter((x) => x.status === 'delivered' || x.status === 'pending').length;
+  const ok = r.results.filter((x) => x.status === 'delivered' || x.status === 'completed' || x.status === 'pending').length;
   const links = r.results.flatMap((x) => (x.status === 'delivered' ? x.items || [] : []));
   setPanel('구매 결과', `<div class="success"><div class="ring" ${ok ? '' : 'style="background:var(--danger-l);color:var(--danger)"'}>${ic(ok ? 'check' : 'x')}</div>
       <h2 class="h2">${ok ? `${ok}개를 구매했어요` : '구매하지 못했어요'}</h2>
@@ -2403,8 +2434,8 @@ function cartDone(r, snap) {
     ${r.upTier ? `<div class="note note-blue" style="margin-top:14px">${ic('crown')}<div><b>${esc(r.upTier.name)} 등급이 됐어요.</b> 다음 구매부터 ${r.upTier.discount}% 할인돼요.</div></div>` : ''}
     ${ok ? `<div class="note note-green" style="margin-top:14px">${ic('send')}<div>받은 상품은 <b>디스코드 DM</b>으로도 보내드리고, 구매 내역에서 언제든 다시 볼 수 있어요.</div></div>` : ''}`,
   `<div class="row"><button class="btn btn-secondary btn-lg grow" onclick="${cartLoad().length ? 'openCart()' : 'closeLayer()'}">${cartLoad().length ? `장바구니 (${cartLoad().length})` : '닫기'}</button><a class="btn btn-dark btn-lg grow" href="#/me/orders">구매 내역 보기</a></div>`);
-  // 준비 중인 장식은 5초마다 확인 (최대 3분)
-  const wait = r.results.filter((x) => x.status === 'pending' && x.order && x.sku);
+  // 준비 중인 장식 · 부스트는 5초마다 확인 (최대 3분)
+  const wait = r.results.filter((x) => x.status === 'pending' && x.order && (x.sku || x.boost));
   if (!wait.length) return;
   const start = Date.now();
   const tick = async () => {
@@ -2412,8 +2443,8 @@ function cartDone(r, snap) {
     if (!left.length || !$('.cd-list') || Date.now() - start > 180000) return;
     for (const x of left) {
       try {
-        const st = await api('/api/web/kk/status', { id: x.order.id });
-        if (st.status !== 'pending') { x.status = st.status; x.items = st.items; const el = document.getElementById(`cd${rkey(x)}`); if (el) el.outerHTML = cartRow(x, by.get(rkey(x))); }
+        const st = await api(x.boost ? '/api/web/boost/status' : '/api/web/kk/status', { id: x.order.id });
+        if (st.status !== 'pending') { x.status = st.status; x.items = st.items; const el = document.getElementById(`cd${rid(x)}`); if (el) el.outerHTML = cartRow(x, by.get(rkey(x))); }
       } catch {}
     }
     setTimeout(tick, 5000);
