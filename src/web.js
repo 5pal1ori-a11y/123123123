@@ -160,7 +160,7 @@ async function shop(env, uid) {
   const [cats, all, cfg, rt] = await Promise.all([categories(env, gid), products(env, gid), getConfig(env, gid), ratings(env, gid)]);
   const hidden = new Set(cfg.hiddenProducts || []);
   const { BOOST_ON } = await import('./boost.js');
-  const { mboostOn } = await import('./mboost.js');
+  const { mboostOn, mboostCfg } = await import('./mboost.js');
   const boostOk = BOOST_ON || mboostOn(cfg); // 부스트: 토큰 방식 또는 자동 · 대리 지급 (판매 켜진 경우만)
   const prods = all.filter((p) => !hidden.has(p.id) && (boostOk || !p.boost));
   const catIds = new Set(prods.map((p) => p.category_id));
@@ -174,8 +174,15 @@ async function shop(env, uid) {
       if (list.length) kkFrom = Math.min(...list.map((i) => sellPrice(cfg, i.price, i.regular, i.cat, rs)));
     } catch { kkFrom = null; }
   }
+  // 부스트 카드 '…원부터' (1개 가격 · 판매 중인 기간 중 가장 싼 것)
+  let boostFrom = null;
+  if (!BOOST_ON && prods.some((p) => p.boost)) {
+    const mc = mboostCfg(cfg);
+    const ps = [1, 3].filter((m) => mc.open[m]).map((m) => mc.prices[m]);
+    boostFrom = ps.length ? Math.min(...ps) : null;
+  }
   return {
-    kkFrom,
+    kkFrom, boostFrom,
     categories: cats.filter((c) => catIds.has(c.id) || !all.some((p) => p.category_id === c.id)).map((c) => ({ id: c.id, name: c.name, emoji: c.emoji, description: c.description })),
     products: prods.map((p) => ({ id: p.id, category_id: p.category_id, name: p.name, price: p.price, description: p.description, image: p.image, rating: rt.get(p.id) || null, stock: p.auto ? p.realStock : p.stock, ...(p.fixed ? { fixed: true } : {}), ...(p.auto ? { auto: true, maxQty: p.stock } : {}), ...(p.kk ? { kk: true } : {}), ...(p.banner ? { banner: true } : {}), ...(p.boost ? { boost: true } : {}) })),
   };

@@ -1246,6 +1246,71 @@ div.ct-tile{cursor:default}
 /* 장바구니 · 부스트 초대 링크 줄 */
 .ct-sub{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text-3);margin-top:2px;min-width:0}.ct-sub svg{width:13px;height:13px;flex:none}.ct-sub span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ct-row .dk-price .faint{font-size:12px;margin-left:6px}
+
+/* ══ 다듬기 v3: 카드 · 부스트 · 장바구니 ══ */
+.dk-grid{gap:28px 18px}
+.dk-card,.g-item{background:none!important;border:0!important;padding:0!important;overflow:visible!important;border-radius:0!important}
+.dk-card:hover,.g-item:hover{transform:none!important}
+.dk-tile,.g-img{position:relative;border-radius:18px!important;overflow:hidden;background:radial-gradient(120% 100% at 50% 0%,var(--tile-2) 0%,var(--tile) 70%)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
+html[data-theme=light] .dk-tile,html[data-theme=light] .g-img{box-shadow:inset 0 0 0 1px rgba(0,0,0,.05)}
+.dk-card:hover .dk-tile,.g-item:hover .g-img{transform:translateY(-4px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 18px 36px -14px rgba(0,0,0,.55),0 0 0 1px var(--primary-r)}
+html[data-theme=light] .dk-card:hover .dk-tile,html[data-theme=light] .g-item:hover .g-img{box-shadow:0 18px 32px -16px rgba(60,40,20,.35),0 0 0 1px var(--primary-r)}
+.dk-tile>img,.dk-tile .dk-av,.dk-tile .dk-pc,.dk-tile .dk-list,.g-img img{transition:transform .35s var(--ease)}
+.dk-card:hover .dk-tile>img,.dk-card:hover .dk-av,.dk-card:hover .dk-pc,.dk-card:hover .dk-list{transform:scale(1.05)}
+.dk-cat{position:absolute;left:10px;top:10px;z-index:2;height:22px;padding:0 9px;display:inline-flex;align-items:center;border-radius:999px;background:rgba(10,9,8,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:rgba(255,255,255,.88);font-size:11px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}
+html[data-theme=light] .dk-cat{background:rgba(255,255,255,.75);color:var(--text)}
+.dk-off{position:absolute;right:10px;top:10px;z-index:2;height:22px;padding:0 8px;display:inline-flex;align-items:center;border-radius:999px;background:var(--primary);color:#fff;font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:0 4px 12px -4px var(--primary)}
+.dk-meta{padding:12px 4px 0}
+.dk-card .dk-meta .dk-name{margin:0!important;font-size:14.5px;font-weight:650;line-height:1.35;-webkit-line-clamp:1;letter-spacing:-.01em}
+.dk-card .dk-meta .dk-price{margin:5px 0 0!important;gap:7px}
+.dk-meta .dk-price b{font-size:16.5px;font-weight:800;letter-spacing:-.02em}
+.dk-meta .dk-price s{font-size:12.5px}
+.g-item .g-name{margin:12px 4px 0!important;padding:0!important;font-size:14.5px;font-weight:650;letter-spacing:-.01em}
+.g-item .g-price{margin:5px 4px 0!important;padding:0!important;display:flex;align-items:baseline;gap:7px;font-size:16.5px;font-weight:800;letter-spacing:-.02em}
+.g-item .g-price small{font-size:12.5px;font-weight:550;color:var(--text-3)}
+.g-item .g-price s{font-size:12.5px;font-weight:500;color:var(--text-3)}
+.g-rate{margin-left:auto;font-size:12.5px;font-weight:650;color:var(--star)}
+.g-mark{z-index:2}
+@media(max-width:720px){.dk-grid{gap:22px 12px}.dk-cat{left:8px;top:8px;height:20px;font-size:10.5px;padding:0 7px}.dk-off{right:8px;top:8px;height:20px;font-size:10.5px;padding:0 6px}.dk-meta .dk-price b,.g-item .g-price{font-size:15px}.dk-card .dk-meta .dk-name,.g-item .g-name{font-size:13.5px}}
+
+/* 부스트 */
+.bo-hero{display:flex;align-items:center;gap:14px;padding:14px;margin-bottom:22px;border-radius:18px;background:linear-gradient(135deg,rgba(255,115,250,.16),rgba(88,101,242,.16));border:1px solid rgba(255,115,250,.18)}
+.bo-hero img{flex:none;width:56px;height:56px;border-radius:14px;object-fit:cover}
+.bo-hero b{display:block;font-size:16px;font-weight:750;letter-spacing:-.02em}.bo-hero span{display:block;margin-top:3px;font-size:13px;color:var(--text-2);line-height:1.45}
+.bo-step{display:flex;align-items:center;gap:8px;margin:20px 0 10px;font-size:14px;font-weight:700}
+.bo-step:first-of-type{margin-top:0}
+.bo-step .aux{margin-left:auto;font-size:12px;font-weight:500;color:var(--text-3)}
+.bo-n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--text);color:var(--bg);font-size:11.5px;font-weight:800}
+.bo-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bo-opt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 16px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface);font:inherit;color:var(--text);text-align:left;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.bo-opt:hover:not(:disabled){border-color:var(--line-2)}
+.bo-opt:active:not(:disabled){transform:scale(.98)}
+.bo-opt .bo-m{font-size:13px;font-weight:650;color:var(--text-2)}
+.bo-opt b{font-size:21px;font-weight:800;letter-spacing:-.03em}
+.bo-opt small{font-size:12px;color:var(--text-3)}
+.bo-opt.on{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 9%,var(--surface))}
+.bo-opt.on .bo-m{color:var(--primary)}
+.bo-opt:disabled{opacity:.45;cursor:not-allowed}
+.bo-ck{position:absolute;right:12px;top:12px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--primary);color:#fff}.bo-ck svg{width:14px;height:14px}
+.bo-cnt{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px}
+.bo-cnt button{height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);font:inherit;color:var(--text);cursor:pointer;transition:border-color .15s,background .15s,transform .12s}
+.bo-cnt button:hover{border-color:var(--line-2)}.bo-cnt button:active{transform:scale(.95)}
+.bo-cnt b{font-size:16px;font-weight:750}
+.bo-cnt small{font-size:10px;font-weight:700;color:var(--primary);letter-spacing:.02em}
+.bo-cnt button.on{background:var(--primary);border-color:var(--primary);color:#fff}.bo-cnt button.on small{color:rgba(255,255,255,.85)}
+.bo-empty{padding:16px;border-radius:14px;background:var(--subtle);font-size:13.5px;color:var(--text-3);text-align:center}
+.bo-inv{position:relative}.bo-inv svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--text-3);pointer-events:none}
+.bo-inv .input{height:48px;padding-left:40px;border-radius:14px;font-size:15px}
+.bo-sum{margin-top:20px}
+
+/* 장바구니 줄 */
+.ct-list{display:flex;flex-direction:column;gap:10px}
+.ct-row{padding:10px;border-radius:16px;background:var(--subtle);border:1px solid var(--line);gap:12px!important}
+.cd-row .ct-row{background:none;border:0;padding:0}
+.ct-tile{border-radius:12px!important}
+.pay-bar #pCart{min-width:0;padding:0 18px}.pay-bar #pCart svg{color:var(--primary)}
+.g-img .g-mark{left:auto!important;right:10px!important;top:10px!important;bottom:auto!important;height:22px;padding:0 9px;display:inline-flex;align-items:center;border-radius:999px;background:var(--primary)!important;color:#fff!important;font-size:11.5px;font-weight:800}
+.g-item.out .g-img .g-mark{background:#4b4540!important}
 </style>
 </head>
 <body>
@@ -1690,15 +1755,14 @@ function renderGrid() {
     const out = p.stock < 1 && !p.auto, price = disc(p.price, p);
     const open = `onclick="openProduct(${p.id})" onkeydown="if(event.key==='Enter')openProduct(${p.id})" tabindex="0"`;
     if (p.kk) return `<article class="g-item p-card" style="--i:${idx}" ${open} aria-label="${esc(p.name)}">
-      <div class="g-img">${cardImg(p)}</div><div class="g-name">${esc(p.name)}</div>
-      <div class="g-price">${SHOP.kkFrom ? `${won(SHOP.kkFrom)}~` : '골라서 구매'}</div></article>`;
+      <div class="g-img">${cardImg(p)}<span class="dk-cat">골라서 구매</span></div><div class="g-name">${esc(p.name)}</div>
+      <div class="g-price">${SHOP.kkFrom ? `${won(SHOP.kkFrom)}<small>부터</small>` : '골라서 구매'}</div></article>`;
     if (p.boost) return `<article class="g-item p-card" style="--i:${idx}" ${open} aria-label="${esc(p.name)}">
-      <div class="g-img">${cardImg(p)}</div><div class="g-name">${esc(p.name)}</div><div class="g-price">개수별 가격</div></article>`;
+      <div class="g-img">${cardImg(p)}<span class="dk-cat">기간 · 개수 선택</span></div><div class="g-name">${esc(p.name)}</div><div class="g-price">${SHOP.boostFrom ? `${won(SHOP.boostFrom)}<small>부터 · 1개</small>` : '개수별 가격'}</div></article>`;
     return `<article class="g-item p-card ${out ? 'out' : ''}" style="--i:${idx}" ${open} aria-label="${esc(p.name)}, ${won(price)}">
-      <div class="g-img">${cardImg(p)}${out ? '<span class="g-mark">품절</span>' : !p.auto && !p.banner && p.stock <= 3 ? `<span class="g-mark">${num(p.stock)}개 남음</span>` : ''}</div>
+      <div class="g-img">${cardImg(p)}<span class="dk-cat">${esc(catName(p.category_id) || '상품')}</span>${out ? '<span class="g-mark">품절</span>' : !p.auto && !p.banner && p.stock <= 3 ? `<span class="g-mark">${num(p.stock)}개 남음</span>` : ''}</div>
       <div class="g-name">${esc(p.name)}</div>
-      <div class="g-price num">${won(price)}${price < p.price ? `<s>${won(p.price)}</s>` : ''}</div>
-      ${p.rating ? `<div class="g-sub">★ ${p.rating.avg.toFixed(1)}</div>` : ''}</article>`;
+      <div class="g-price num">${won(price)}${price < p.price ? `<s>${won(p.price)}</s>` : ''}${p.rating ? `<span class="g-rate">★ ${p.rating.avg.toFixed(1)}</span>` : ''}</div></article>`;
   }).join('')}</div>` : `<div style="padding:60px 0;text-align:center;color:var(--text-3)">${F.q ? '찾는 상품이 없어요' : '아직 판매 중인 상품이 없어요'}</div>`;
 }
 
@@ -1893,7 +1957,7 @@ function openBoost(p) {
   loadBoost();
 }
 async function loadBoost() {
-  try { BST.durs = (await api('/api/web/boost/packages')).durations; } catch (e) { setPanel(null, errorBox(e.message, 'loadBoost()')); return; }
+  try { const pk = await api('/api/web/boost/packages'); BST.durs = pk.durations; BST.auto = pk.auto; } catch (e) { setPanel(null, errorBox(e.message, 'loadBoost()')); return; }
   const first = BST.durs.find((d) => d.counts.length);
   if (first) BST.m = first.months;
   boostView();
@@ -1904,12 +1968,16 @@ function boostView(note) {
   if (BST.n && !counts.includes(BST.n)) BST.n = null;
   const price = d && BST.n ? d.unit * BST.n : 0;
   const any = BST.durs.some((x) => x.counts.length);
-  setPanel('서버 부스트', `<p class="muted" style="margin:0 0 14px;font-size:14px">기간과 개수를 고르고 내 서버 초대 링크를 넣으면 부스트를 올려드려요.</p>
-    <div class="field"><div class="label">기간</div><div class="seg" role="tablist">${BST.durs.map((x) => `<button class="${BST.m === x.months ? 'on' : ''}" ${x.counts.length ? '' : 'disabled'} onclick="BST.m=${x.months};boostView()">${x.months}개월 · 개당 ${won(x.unit)}</button>`).join('')}</div></div>
-    <div class="field"><div class="label">부스트 개수<span class="aux">레벨 1 · 2개 / 레벨 2 · 7개 / 레벨 3 · 14개</span></div>
-      <div class="chips">${counts.length ? counts.map((n) => `<button class="chip ${BST.n === n ? 'on' : ''}" onclick="BST.n=${n};boostView()">${n}개</button>`).join('') : '<span class="muted">지금은 이 기간의 부스트 재고가 부족해요</span>'}</div></div>
-    <div class="field"><label class="label" for="bInv">내 서버 초대 링크</label><input class="input" id="bInv" placeholder="discord.gg/abcd" value="${esc(BST.invite)}" oninput="BST.invite=this.value;clearErr(this.closest('.field'));if($('#pCart'))$('#pCart').outerHTML=bCartBtn()"><div class="help">${ic('info')}<span>만료되지 않는 초대 링크를 넣어주세요. 반영까지 잠시 걸릴 수 있어요.</span></div></div>
-    ${d && BST.n ? `<dl class="receipt"><div class="kv"><dt>${BST.m}개월 · ${BST.n}개</dt><dd class="num">${won(d.unit)} × ${BST.n}</dd></div><div class="kv total"><dt>최종 결제 금액</dt><dd class="num">${won(price)}</dd></div><div class="kv"><dt>구매 후 잔액</dt><dd class="num" style="${ME.balance - price < 0 ? 'color:var(--danger)' : ''}">${ME.balance - price < 0 ? `${won(price - ME.balance)} 부족` : won(ME.balance - price)}</dd></div></dl>` : ''}
+  const LV = { 2: 'Lv.1', 7: 'Lv.2', 14: 'Lv.3' };
+  setPanel('서버 부스트', `<div class="bo-hero"><img src="${BOOST_IMG}" alt=""><div><b>내 서버에 부스트 올리기</b><span>기간과 개수를 고르고 초대 링크만 넣으면 ${BST.auto === false ? '담당자가 넣어드려요' : '자동으로 넣어드려요'}</span></div></div>
+    <div class="bo-step"><span class="bo-n">1</span>기간</div>
+    <div class="bo-opts">${BST.durs.map((x) => `<button class="bo-opt ${BST.m === x.months ? 'on' : ''}" ${x.counts.length ? '' : 'disabled'} onclick="BST.m=${x.months};boostView()">
+      <span class="bo-m">${x.months}개월</span><b class="num">${won(x.unit)}</b><small>${x.counts.length ? '부스트 1개 가격' : '지금은 품절'}</small>${BST.m === x.months ? `<i class="bo-ck">${ic('check')}</i>` : ''}</button>`).join('')}</div>
+    <div class="bo-step"><span class="bo-n">2</span>개수<span class="aux">2개 Lv.1 · 7개 Lv.2 · 14개 Lv.3</span></div>
+    ${counts.length ? `<div class="bo-cnt">${counts.map((n) => `<button class="${BST.n === n ? 'on' : ''} ${LV[n] ? 'lv' : ''}" onclick="BST.n=${n};boostView()"><b class="num">${n}</b>${LV[n] ? `<small>${LV[n]}</small>` : ''}</button>`).join('')}</div>` : `<div class="bo-empty">${BST.m ? '지금은 이 기간의 부스트 재고가 부족해요' : '먼저 기간을 골라주세요'}</div>`}
+    <div class="bo-step"><span class="bo-n">3</span><label for="bInv">내 서버 초대 링크</label></div>
+    <div class="field" style="margin:0"><div class="bo-inv">${ic('msg')}<input class="input" id="bInv" placeholder="discord.gg/abcd" value="${esc(BST.invite)}" oninput="BST.invite=this.value;clearErr(this.closest('.field'));if($('#pCart'))$('#pCart').outerHTML=bCartBtn()"></div><div class="help">${ic('info')}<span>만료되지 않는 초대 링크를 넣어주세요.</span></div></div>
+    ${d && BST.n ? `<dl class="receipt bo-sum"><div class="kv"><dt>${BST.m}개월 · ${BST.n}개</dt><dd class="num">${won(d.unit)} × ${BST.n}</dd></div><div class="kv total"><dt>결제 금액</dt><dd class="num">${won(price)}</dd></div><div class="kv"><dt>구매 후 잔액</dt><dd class="num" style="${ME.balance - price < 0 ? 'color:var(--danger)' : ''}">${ME.balance - price < 0 ? `${won(price - ME.balance)} 부족` : won(ME.balance - price)}</dd></div></dl>` : ''}
     ${note ? `<div class="note note-amber" style="margin-top:12px">${ic('alert')}<div>${esc(note)}</div></div>` : ''}`,
     `<div class="pay-bar"><div class="grow"><div class="k">최종 결제 금액</div><div class="v">${price ? won(price) : '—'}</div></div>${price && ME.balance < price
       ? `<a class="btn btn-primary btn-lg" href="#/charge" onclick="closeLayer(true)">${ic('wallet')}충전하기</a>`
@@ -1923,7 +1991,7 @@ function bEntry() {
 }
 const bCartBtn = () => { const e = bEntry(); return e && e.invite && cartHas(bkey(e))
   ? `<button class="btn btn-secondary btn-lg" id="pCart" onclick="openCart()">${ic('check')}담음</button>`
-  : `<button class="btn btn-accent btn-lg" id="pCart" onclick="boostCart()">${ic('plus')}담기</button>`; };
+  : `<button class="btn btn-secondary btn-lg" id="pCart" onclick="boostCart()">${ic('plus')}담기</button>`; };
 function boostCart() {
   const e = bEntry();
   if (!e) return boostView('기간과 개수를 골라주세요');
@@ -2197,10 +2265,9 @@ function renderDecoGrid() {
   const mt = $('#dkMeta'); if (mt) mt.innerHTML = `<b class="num">${num(DECO.total)}</b>개의 장식`;
   if (!DECO.items.length) { g.innerHTML = empty('search', '찾는 장식이 없어요', '다른 이름이나 영문으로 검색해보세요'); return; }
   g.innerHTML = `${DECO.ai && DECO.q ? `<div class="dk-ai">${ic('sparkle')}<span>AI가 "${esc(DECO.q)}"의 뜻으로 찾았어요 · ${num(DECO.total)}개</span></div>` : ''}<div class="dk-grid">${DECO.items.map((i, k) => `<button class="dk-card" style="--i:${k % 40}" onclick="openDeco('${i.sku}')">
-      <div class="dk-tile dk-${i.cat}">${decoThumb(i)}</div>
-      <div class="dk-name">${esc(i.ko || i.name)}</div>${i.ko ? `<div class="dk-en">${esc(i.name)}</div>` : ''}
-      <div class="dk-price"><b>${won(i.price)}</b>${i.regular ? `<s>${won(i.regular)}</s>` : ''}${offPct(i.price, i.regular) ? `<em>${offPct(i.price, i.regular)}%</em>` : ''}</div>
-      <div class="dk-kind">${DECO_KIND[i.cat] || ''}</div></button>`).join('')}</div>
+      <div class="dk-tile dk-${i.cat}">${decoThumb(i)}<span class="dk-cat">${DECO_KIND[i.cat] || ''}</span>${offPct(i.price, i.regular) ? `<span class="dk-off">-${offPct(i.price, i.regular)}%</span>` : ''}</div>
+      <div class="dk-meta"><div class="dk-name">${esc(i.ko || i.name)}</div>
+      <div class="dk-price"><b>${won(i.price)}</b>${i.regular ? `<s>${won(i.regular)}</s>` : ''}</div></div></button>`).join('')}</div>
     ${DECO.items.length < DECO.total ? `<button class="btn btn-secondary btn-block dk-more" onclick="this.classList.add('loading');loadDeco(false)">더 보기 <span class="faint">${num(DECO.items.length)} / ${num(DECO.total)}</span></button>` : ''}`;
 }
 
@@ -2327,7 +2394,7 @@ function cartAddProduct(p, qty) {
 }
 const pCartBtn = (p) => (cartHas(`p${p.id}`)
   ? `<button class="btn btn-secondary btn-lg" id="pCart" onclick="openCart()">${ic('check')}담음</button>`
-  : `<button class="btn btn-accent btn-lg" id="pCart" onclick="cartAddProduct(BUY.p,BUY.qty)">${ic('plus')}담기</button>`);
+  : `<button class="btn btn-secondary btn-lg" id="pCart" onclick="cartAddProduct(BUY.p,BUY.qty)">${ic('plus')}담기</button>`);
 function cartQty(key, d) {
   const x = cartLoad().find((y) => ckey(y) === key); if (!x || !x.pid) return;
   x.qty = Math.min(Math.max(1, x.qty + d), x.max || 1000); cartSave();

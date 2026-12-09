@@ -2621,7 +2621,7 @@ console.log('서버 부스트 (대리 지급)');
   r = await click('mb:mine');
   expect(textOf(r).includes('지급 완료') && textOf(r).includes('취소 · 환불'), '손님 내 부스트 주문');
   w = await wj('/api/web/shop', { sid: 's_user' });
-  expect(w.data.products.some((p) => p.boost && p.id === BPM), '판매 켜면 웹 상점에도 부스트 보임', w.data.products.map((p) => p.name));
+  expect(w.data.products.some((p) => p.boost && p.id === BPM) && w.data.boostFrom === 500, '판매 켜면 웹 상점에도 부스트 보임 · 카드 가격 500원부터', w.data.boostFrom);
   { // 웹 · 장바구니 부스트 (대리 지급 모드)
     await QDB.prepare("DELETE FROM kv WHERE k LIKE 'paylock:%'").run();
     const b0 = await balOf(WU.id);
