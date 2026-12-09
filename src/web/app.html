@@ -1229,6 +1229,18 @@ div.ct-tile{cursor:default}
 .cd-row{padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--subtle)}
 .cd-row .links{margin-top:10px}
 @media (max-width:860px){.dm-btns{grid-template-columns:1fr}.sb-ai span{display:none}.sb-ai{padding:0 12px}}
+
+.ct-qty{display:inline-flex;align-items:center;margin-top:8px;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.ct-qty button{all:unset;cursor:pointer;width:28px;height:26px;display:grid;place-items:center;color:var(--text-2)}
+.ct-qty button:hover:not(:disabled){background:var(--hover);color:var(--text)}.ct-qty button:disabled{opacity:.35;cursor:default}
+.ct-qty svg{width:14px;height:14px}.ct-qty span{min-width:28px;text-align:center;font-size:13px;font-weight:700}
+.pay-bar #pCart{flex:none;margin-left:-8px}
+
+/* 안내 상자: 다크 · 라이트 모두 읽히게 */
+.note-blue,.note-green,.note-amber,.note-red{color:var(--text-2)}
+.note-blue{border-color:var(--line)}
+.note-blue b,.note-green b,.note-amber b,.note-red b{color:var(--text)}
+.pay-bar .k{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1707,7 +1719,7 @@ function openProduct(id) {
     <div class="field" id="cpnField"><div class="label">쿠폰<span class="aux">선택</span></div><div id="cpnBox"></div></div>
     <div class="field"><div class="label">결제 금액</div><dl class="receipt" id="rcpt"><div class="skel" style="height:180px;border-radius:0"></div></dl></div>`}`,
     out ? `<button class="btn btn-secondary btn-lg btn-block" disabled>재고 부족 · 구매 불가</button>`
-      : `<div class="pay-bar"><div class="grow"><div class="k">최종 결제 금액</div><div class="v" id="payV">—</div></div><span id="payAct"><button class="btn btn-primary btn-lg" disabled>구매하기</button></span></div>`);
+      : `<div class="pay-bar"><div class="grow"><div class="k">최종 결제 금액</div><div class="v" id="payV">—</div></div><span id="payAct"><button class="btn btn-primary btn-lg" disabled>구매하기</button></span>${pCartBtn(p)}</div>`);
   if (!out) { renderCoupon(); setQty(1); }
   loadReviews(p);
 }
@@ -2186,7 +2198,7 @@ function pcard(it) {
       <div class="pc-msg">@${un} 님에게 메시지 보내기</div></div>${fx}`;
 }
 function dmBtns() {
-  const i = KK.item, after = ME.balance - i.price, inCart = cartHas(i.sku);
+  const i = KK.item, after = ME.balance - i.price, inCart = cartHas(String(i.sku));
   return `${after < 0
       ? `<a class="btn btn-primary btn-lg" href="#/charge" onclick="closeLayer(true)">${ic('wallet')}충전하기</a>`
       : `<button class="btn btn-primary btn-lg" onclick="kkPay(this)" ${ME.blocked ? 'disabled' : ''}>${ic('bag')}구매하기</button>`}
@@ -2248,48 +2260,95 @@ function decoRender() {
   $('#layer .panel')?.classList.add('wide');
 }
 
-/* ══════════ 장바구니 (선택장식 · 이 브라우저에 저장 · 한 번에 10개까지) ══════════ */
+/* ══════════ 장바구니 (선택장식 + 일반 상품 · 이 브라우저에 저장 · 한 번에 10개까지) ══════════ */
+// 항목: 장식 { sku, name, cat, img, price, regular, kind } · 상품 { pid, name, img, price(정가), qty, max, fixed, kind }
 let CART = null;
 const CART_MAX = 10;
 const cartKey = () => `cart:${ME?.user?.id || ''}`;
+const ckey = (x) => (x.pid ? `p${x.pid}` : String(x.sku));
+const unitOf = (x) => (x.pid ? disc(x.price, x) : x.price);
+const lineOf = (x) => unitOf(x) * (x.pid ? x.qty : 1);
 function cartLoad() {
   if (CART) return CART;
   try { CART = JSON.parse(localStorage.getItem(cartKey()) || '[]'); } catch { CART = []; }
   if (!Array.isArray(CART)) CART = [];
-  CART = CART.filter((x) => x && /^\d{15,22}$/.test(String(x.sku))).slice(0, CART_MAX);
+  CART = CART.filter((x) => x && (x.pid ? Number(x.pid) > 0 && x.qty >= 1 : /^\d{15,22}$/.test(String(x.sku)))).slice(0, CART_MAX);
   return CART;
 }
 function cartSave() { try { localStorage.setItem(cartKey(), JSON.stringify(CART || [])); } catch {} paintCartBtn(); }
-const cartHas = (sku) => cartLoad().some((x) => x.sku === sku);
-function cartAdd(it) {
+const cartHas = (key) => cartLoad().some((x) => ckey(x) === String(key));
+function cartPush(entry) {
   cartLoad();
-  if (cartHas(it.sku)) return toast('이미 장바구니에 있어요');
-  if (CART.length >= CART_MAX) return toast(`장바구니에는 ${CART_MAX}개까지 담을 수 있어요`, 'err');
-  CART.push({ sku: it.sku, name: it.name, cat: it.cat, img: it.img || it.image || '', price: it.price, regular: it.regular || null, kind: it.category || DECO_KIND[it.cat] || '장식' });
-  cartSave();
-  toast('장바구니에 담았어요');
+  if (cartHas(ckey(entry))) { toast('이미 장바구니에 있어요'); return false; }
+  if (CART.length >= CART_MAX) { toast(`장바구니에는 ${CART_MAX}개까지 담을 수 있어요`, 'err'); return false; }
+  CART.push(entry); cartSave(); toast('장바구니에 담았어요');
+  return true;
 }
-function cartRemove(sku) { CART = cartLoad().filter((x) => x.sku !== sku); cartSave(); if ($('#cartBody')) setPanel(null, cartBody(), cartFoot()); }
+function cartAdd(it) {
+  return cartPush({ sku: it.sku, name: it.name, cat: it.cat, img: it.img || it.image || '', price: it.price, regular: it.regular || null, kind: it.category || DECO_KIND[it.cat] || '장식' });
+}
+// 일반 상품: 사진이 없으면 상점 카드와 같은 기본 이미지
+function prodImg(p) {
+  if (p.image) return p.image;
+  const k = /니트로|nitro/i.test(p.name) ? 'p_nitro' : /번들/.test(p.name) ? 'p_bundle' : /랜덤|장식|디코/i.test(p.name) || /discord|디스코드/i.test(catName(p.category_id)) ? 'p_random' : 'products';
+  return `/img/${k}.jpg?v=2`;
+}
+const prodMax = (p) => (p.banner ? 1 : p.auto ? p.maxQty || 1 : p.stock);
+function cartAddProduct(p, qty) {
+  if (!p || p.kk || p.boost) return;
+  const max = prodMax(p);
+  if (!(max >= 1)) return toast('재고가 없어 담을 수 없어요', 'err');
+  const n = Math.min(Math.max(1, qty || 1), max);
+  const ok = cartPush({ pid: p.id, name: p.name, img: prodImg(p), price: p.price, qty: n, max, ...(p.fixed ? { fixed: true } : {}), kind: catName(p.category_id) || '상품' });
+  if (ok && $('#pCart')) $('#pCart').outerHTML = pCartBtn(p);
+}
+const pCartBtn = (p) => (cartHas(`p${p.id}`)
+  ? `<button class="btn btn-secondary btn-lg" id="pCart" onclick="openCart()">${ic('check')}담음</button>`
+  : `<button class="btn btn-accent btn-lg" id="pCart" onclick="cartAddProduct(BUY.p,BUY.qty)">${ic('plus')}담기</button>`);
+function cartQty(key, d) {
+  const x = cartLoad().find((y) => ckey(y) === key); if (!x || !x.pid) return;
+  x.qty = Math.min(Math.max(1, x.qty + d), x.max || 1000); cartSave();
+  setPanel(null, cartBody(), cartFoot());
+}
+function cartRemove(key) { CART = cartLoad().filter((x) => ckey(x) !== String(key)); cartSave(); if ($('#cartBody')) setPanel(null, cartBody(), cartFoot()); }
 function paintCartBtn() {
   const b = $('#cartBtn'); if (!b) return;
   const n = cartLoad().length;
   b.innerHTML = `${ic('bag')}${n ? `<span class="nav-badge num">${n}</span>` : ''}`;
   b.setAttribute('aria-label', `장바구니 ${n}개`);
 }
-const cartTotal = () => cartLoad().reduce((a, x) => a + x.price, 0);
+const cartTotal = () => cartLoad().reduce((a, x) => a + lineOf(x), 0);
+const cartThumb = (x) => (x.pid ? `<img class="dk-cover" src="${esc(x.img)}" alt="" loading="lazy">` : `<span class="ct-sc">${decoThumb(x)}</span>`);
+function cartLine(x) {
+  const k = ckey(x);
+  if (x.pid) {
+    const u = unitOf(x);
+    return `<div class="ct-row"><button class="ct-tile" onclick="openProductAny(${x.pid})" aria-label="${esc(x.name)} 보기">${cartThumb(x)}</button>
+      <div class="grow"><small>${esc(x.kind)}</small><b>${esc(x.name)}</b><div class="dk-price"><b class="num">${won(u * x.qty)}</b>${u < x.price ? `<s class="num">${won(x.price * x.qty)}</s>` : ''}</div>
+        ${x.max > 1 ? `<div class="ct-qty"><button onclick="cartQty('${k}',-1)" ${x.qty <= 1 ? 'disabled' : ''} aria-label="수량 줄이기">${ic('minus')}</button><span class="num">${x.qty}</span><button onclick="cartQty('${k}',1)" ${x.qty >= x.max ? 'disabled' : ''} aria-label="수량 늘리기">${ic('plus')}</button></div>` : ''}</div>
+      <button class="btn btn-ghost btn-icon btn-sm" onclick="cartRemove('${k}')" aria-label="${esc(x.name)} 빼기">${ic('x')}</button></div>`;
+  }
+  return `<div class="ct-row"><button class="ct-tile dk-tile dk-${esc(x.cat)}" onclick="openDeco('${esc(x.sku)}')" aria-label="${esc(x.name)} 보기">${cartThumb(x)}</button>
+    <div class="grow"><small>${esc(x.kind)}</small><b>${esc(x.name)}</b><div class="dk-price"><b class="num">${won(x.price)}</b>${x.regular && x.regular > x.price ? `<s class="num">${won(x.regular)}</s><em>${offPct(x.price, x.regular)}%</em>` : ''}</div></div>
+    <button class="btn btn-ghost btn-icon btn-sm" onclick="cartRemove('${k}')" aria-label="${esc(x.name)} 빼기">${ic('x')}</button></div>`;
+}
+async function openProductAny(id) {
+  try { if (!SHOP) SHOP = await api('/api/web/shop'); } catch (e) { return toast(e.message, 'err'); }
+  if (!SHOP.products.some((p) => p.id === id)) return toast('지금은 판매하지 않는 상품이에요', 'err');
+  openProduct(id);
+}
 function cartBody() {
   const list = cartLoad();
-  if (!list.length) return `<div id="cartBody">${empty('bag', '장바구니가 비어 있어요', '마음에 드는 장식을 담아 두고 한 번에 결제해 보세요', `<button class="btn btn-secondary btn-sm" onclick="closeLayer();go('#/')">${ic('sparkle')}장식 보러 가기</button>`)}</div>`;
-  const total = cartTotal(), saved = list.reduce((a, x) => a + Math.max(0, (x.regular || 0) - x.price), 0), after = ME.balance - total;
-  return `<div id="cartBody"><div class="ct-list">${list.map((x) => `<div class="ct-row">
-      <button class="ct-tile dk-tile dk-${esc(x.cat)}" onclick="openDeco('${esc(x.sku)}')" aria-label="${esc(x.name)} 보기"><span class="ct-sc">${decoThumb(x)}</span></button>
-      <div class="grow"><small>${esc(x.kind)}</small><b>${esc(x.name)}</b><div class="dk-price"><b class="num">${won(x.price)}</b>${x.regular && x.regular > x.price ? `<s class="num">${won(x.regular)}</s><em>${offPct(x.price, x.regular)}%</em>` : ''}</div></div>
-      <button class="btn btn-ghost btn-icon btn-sm" onclick="cartRemove('${esc(x.sku)}')" aria-label="${esc(x.name)} 빼기">${ic('x')}</button></div>`).join('')}</div>
+  if (!list.length) return `<div id="cartBody">${empty('bag', '장바구니가 비어 있어요', '마음에 드는 장식과 상품을 담아 두고 한 번에 결제해 보세요', `<button class="btn btn-secondary btn-sm" onclick="closeLayer();go('#/')">${ic('sparkle')}상점 둘러보기</button>`)}</div>`;
+  const total = cartTotal(), after = ME.balance - total;
+  const saved = list.reduce((a, x) => a + (x.pid ? (x.price - unitOf(x)) * x.qty : Math.max(0, (x.regular || 0) - x.price)), 0);
+  const hasP = list.some((x) => x.pid);
+  return `<div id="cartBody"><div class="ct-list">${list.map(cartLine).join('')}</div>
     <dl class="receipt ct-sum"><div class="kv"><dt>상품 금액 · ${list.length}개</dt><dd class="num">${won(total)}</dd></div>
-      ${saved ? `<div class="kv"><dt>정가보다 아낀 금액</dt><dd class="num" style="color:var(--primary)">-${won(saved)}</dd></div>` : ''}
+      ${saved ? `<div class="kv"><dt>${hasP && ME.tier?.discount ? '등급 할인 · 정가보다 아낀 금액' : '정가보다 아낀 금액'}</dt><dd class="num" style="color:var(--primary)">-${won(saved)}</dd></div>` : ''}
       <div class="kv"><dt>보유 잔액</dt><dd class="num">${won(ME.balance)}</dd></div>
       <div class="kv"><dt>구매 후 잔액</dt><dd class="num" style="${after < 0 ? 'color:var(--danger)' : ''}">${after < 0 ? `${won(-after)} 부족` : won(after)}</dd></div></dl>
-    <p class="dk-note">장식마다 따로 선물 링크로 받아요. 결제할 때 가격이 바뀐 장식은 결제하지 않고 장바구니에 남겨둬요.</p></div>`;
+    <p class="dk-note">항목마다 따로 결제해요. 재고가 없거나 가격이 바뀐 항목은 결제하지 않고 장바구니에 남겨둬요.${hasP ? ' 쿠폰은 상품 화면에서 바로 구매할 때만 쓸 수 있어요.' : ''}</p></div>`;
 }
 function cartFoot() {
   const list = cartLoad(); if (!list.length) return '';
@@ -2298,19 +2357,22 @@ function cartFoot() {
     ? `<a class="btn btn-primary btn-lg" href="#/charge" onclick="closeLayer(true)">${ic('wallet')}충전하기</a>`
     : `<button class="btn btn-primary btn-lg" onclick="cartPay(this)" ${ME.blocked ? 'disabled' : ''}>${list.length}개 구매하기</button>`}</div>`;
 }
-function openCart() { openPanel(`장바구니`, cartBody(), cartFoot()); }
+function openCart() { openPanel('장바구니', cartBody(), cartFoot()); }
+const rkey = (x) => (x.pid ? `p${x.pid}` : String(x.sku));
 async function cartPay(btn) {
-  const snap = cartLoad().slice();
+  const snap = cartLoad().map((x) => ({ ...x }));
   await busy(btn, async () => {
     let r;
-    try { r = await api('/api/web/kk/cart', { items: snap.map((x) => ({ sku: x.sku, price: x.price })) }); }
+    try { r = await api('/api/web/cart', { items: snap.map((x) => (x.pid ? { pid: x.pid, qty: x.qty, price: x.price } : { sku: x.sku, price: x.price })) }); }
     catch (e) { toast(e.message, 'err'); return; }
     ME.balance = r.balance; renderNav();
     for (const x of r.results) {
-      if (x.status === 'changed') { const c = CART.find((y) => y.sku === x.sku); if (c) c.price = x.price; }
-      else if (x.status !== 'error') CART = CART.filter((y) => y.sku !== x.sku);
+      const k = rkey(x);
+      if (x.status === 'changed') { const c = CART.find((y) => ckey(y) === k); if (c) c.price = x.price; }
+      else if (x.status !== 'error') CART = CART.filter((y) => ckey(y) !== k);
     }
     cartSave();
+    if (r.results.some((x) => x.pid && x.order)) api('/api/web/shop').then((sh) => { SHOP = sh; }).catch(() => {});
     cartDone(r, snap);
   }, '결제 중…');
 }
@@ -2320,26 +2382,29 @@ function cartRow(x, it) {
   const why = x.status === 'pending' ? '준비되면 디스코드 DM과 구매 내역으로 보내드려요'
     : x.status === 'failed' ? `지급하지 못해 ${won(x.order?.total || 0)}을 잔액으로 돌려드렸어요`
     : x.status === 'changed' ? `가격이 ${won(x.price)}으로 바뀌었어요 · 장바구니에 남겨뒀어요`
-    : x.status === 'error' ? `${esc(x.error || '결제하지 못했어요')} · 장바구니에 남겨뒀어요` : '';
-  return `<div class="cd-row" id="cd${esc(x.sku)}"><div class="ct-row"><div class="ct-tile dk-tile dk-${esc(it?.cat || '')}">${it ? `<span class="ct-sc">${decoThumb(it)}</span>` : ''}</div>
-      <div class="grow"><small>${esc(it?.kind || '장식')}</small><b>${esc(it?.name || x.order?.product || x.sku)}</b>${why ? `<p>${why}</p>` : ''}</div><span class="status ${k}">${t}</span></div>
-    ${x.status === 'delivered' && x.items?.length ? `<div class="links">${x.items.map((c, i) => `<div class="link-row"><span class="idx num">${i + 1}</span><code>${esc(c)}</code><button class="btn btn-secondary btn-icon btn-sm" onclick="copyText(${q(c)},this)" aria-label="선물 링크 복사">${ic('copy')}</button></div>`).join('')}</div>` : ''}</div>`;
+    : x.status === 'error' ? `${esc(x.error || '결제하지 못했어요')} · 장바구니에 남겨뒀어요`
+    : x.banner ? (x.dmOk ? 'DM으로 상단배너 등록 버튼을 보냈어요' : 'DM이 막혀 있어 등록 버튼을 보내지 못했어요 · 디스코드에서 문의해주세요')
+    : x.pid && x.order ? `${num(x.order.qty)}개 · ${won(x.order.total)}${x.autoPending ? ` · ${x.autoPending}개는 준비되면 DM으로 보내드려요` : ''}${x.autoRefund ? ` · ${won(x.autoRefund)} 환불` : ''}` : '';
+  const thumb = it ? (it.pid ? cartThumb(it) : `<span class="ct-sc">${decoThumb(it)}</span>`) : '';
+  return `<div class="cd-row" id="cd${esc(rkey(x))}"><div class="ct-row"><div class="ct-tile ${it && !it.pid ? `dk-tile dk-${esc(it.cat)}` : ''}">${thumb}</div>
+      <div class="grow"><small>${esc(it?.kind || '상품')}</small><b>${esc(it?.name || x.order?.product || '')}</b>${why ? `<p>${why}</p>` : ''}</div><span class="status ${k}">${t}</span></div>
+    ${x.status === 'delivered' && x.items?.length ? `<div class="links">${x.items.map((c, i) => `<div class="link-row"><span class="idx num">${i + 1}</span><code>${esc(c)}</code><button class="btn btn-secondary btn-icon btn-sm" onclick="copyText(${q(c)},this)" aria-label="${i + 1}번 복사">${ic('copy')}</button></div>`).join('')}</div>` : ''}</div>`;
 }
 function cartDone(r, snap) {
-  const by = new Map(snap.map((x) => [x.sku, x]));
+  const by = new Map(snap.map((x) => [ckey(x), x]));
   const paid = r.results.filter((x) => x.order);
   const ok = r.results.filter((x) => x.status === 'delivered' || x.status === 'pending').length;
   const links = r.results.flatMap((x) => (x.status === 'delivered' ? x.items || [] : []));
   setPanel('구매 결과', `<div class="success"><div class="ring" ${ok ? '' : 'style="background:var(--danger-l);color:var(--danger)"'}>${ic(ok ? 'check' : 'x')}</div>
       <h2 class="h2">${ok ? `${ok}개를 구매했어요` : '구매하지 못했어요'}</h2>
       <p>${paid.length ? `결제 <b class="num">${won(paid.reduce((a, x) => a + (x.status === 'failed' ? 0 : x.order.total), 0))}</b> · ` : ''}남은 잔액 <b class="num">${won(r.balance)}</b></p></div>
-    ${links.length > 1 ? `<div class="row between" style="margin:8px 0 10px"><div class="h3">선물 링크 <span class="faint num" style="font-weight:500">${links.length}</span></div><button class="btn btn-secondary btn-sm" onclick="copyText(${q(links.join('\n'))},this,'전체 복사됨')">${ic('copy')}<span>전체 복사</span></button></div>` : ''}
-    <div class="cd-list">${r.results.map((x) => cartRow(x, by.get(x.sku))).join('')}</div>
+    ${links.length > 1 ? `<div class="row between" style="margin:8px 0 10px"><div class="h3">받은 상품 <span class="faint num" style="font-weight:500">${links.length}</span></div><button class="btn btn-secondary btn-sm" onclick="copyText(${q(links.join('\n'))},this,'전체 복사됨')">${ic('copy')}<span>전체 복사</span></button></div>` : ''}
+    <div class="cd-list">${r.results.map((x) => cartRow(x, by.get(rkey(x)))).join('')}</div>
     ${r.upTier ? `<div class="note note-blue" style="margin-top:14px">${ic('crown')}<div><b>${esc(r.upTier.name)} 등급이 됐어요.</b> 다음 구매부터 ${r.upTier.discount}% 할인돼요.</div></div>` : ''}
-    ${ok ? `<div class="note note-green" style="margin-top:14px">${ic('send')}<div>선물 링크는 <b>디스코드 DM</b>으로도 보내드리고, 구매 내역에서 언제든 다시 볼 수 있어요.</div></div>` : ''}`,
+    ${ok ? `<div class="note note-green" style="margin-top:14px">${ic('send')}<div>받은 상품은 <b>디스코드 DM</b>으로도 보내드리고, 구매 내역에서 언제든 다시 볼 수 있어요.</div></div>` : ''}`,
   `<div class="row"><button class="btn btn-secondary btn-lg grow" onclick="${cartLoad().length ? 'openCart()' : 'closeLayer()'}">${cartLoad().length ? `장바구니 (${cartLoad().length})` : '닫기'}</button><a class="btn btn-dark btn-lg grow" href="#/me/orders">구매 내역 보기</a></div>`);
   // 준비 중인 장식은 5초마다 확인 (최대 3분)
-  const wait = r.results.filter((x) => x.status === 'pending' && x.order);
+  const wait = r.results.filter((x) => x.status === 'pending' && x.order && x.sku);
   if (!wait.length) return;
   const start = Date.now();
   const tick = async () => {
@@ -2348,7 +2413,7 @@ function cartDone(r, snap) {
     for (const x of left) {
       try {
         const st = await api('/api/web/kk/status', { id: x.order.id });
-        if (st.status !== 'pending') { x.status = st.status; x.items = st.items; const el = document.getElementById(`cd${x.sku}`); if (el) el.outerHTML = cartRow(x, by.get(x.sku)); }
+        if (st.status !== 'pending') { x.status = st.status; x.items = st.items; const el = document.getElementById(`cd${rkey(x)}`); if (el) el.outerHTML = cartRow(x, by.get(rkey(x))); }
       } catch {}
     }
     setTimeout(tick, 5000);

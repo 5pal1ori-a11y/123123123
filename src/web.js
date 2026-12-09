@@ -286,30 +286,53 @@ async function userApi(request, env, ctx, path, s) {
       upTier: res.upTier ? { name: res.upTier.name, discount: res.upTier.discount } : null,
     });
   }
-  // 장바구니: 담은 장식을 차례로 결제 (항목마다 따로 처리 · 실패한 것만 환불) → 지급은 한꺼번에 기다림
-  if (path === 'kk/cart') {
+  // 장바구니: 장식(sku) · 일반 상품(pid · 수량)을 차례로 결제 (항목마다 따로 처리 · 실패한 것만 환불) → 장식 지급은 한꺼번에 기다림
+  if (path === 'kk/cart' || path === 'cart') {
     const b = await blocked(); if (b) return b;
     const list = Array.isArray(body.items) ? body.items : [];
     const seen = new Set();
-    const items = list.map((x) => ({ sku: String(x?.sku || ''), price: parseInt(x?.price, 10) || 0 })).filter((x) => /^\d{15,22}$/.test(x.sku) && !seen.has(x.sku) && seen.add(x.sku));
+    const items = [];
+    for (const x of list) {
+      if (x?.pid != null) {
+        const it = { pid: parseInt(x.pid, 10), qty: parseInt(x.qty, 10) || 1, price: parseInt(x.price, 10) || 0 };
+        if (it.pid > 0 && it.qty >= 1 && it.qty <= 1000 && !seen.has(`p${it.pid}`)) { seen.add(`p${it.pid}`); items.push(it); }
+      } else {
+        const it = { sku: String(x?.sku || ''), price: parseInt(x?.price, 10) || 0 };
+        if (/^\d{15,22}$/.test(it.sku) && !seen.has(it.sku)) { seen.add(it.sku); items.push(it); }
+      }
+    }
     if (!items.length) return err('장바구니가 비어 있어요');
     if (items.length > 10) return err('한 번에 10개까지 구매할 수 있어요');
     const out = [];
+    let ups = [];
     for (const it of items) {
+      if (it.pid) {
+        const p = await product(env, gid, it.pid);
+        if (!p) { out.push({ pid: it.pid, status: 'error', error: '판매하지 않는 상품이에요' }); continue; }
+        if (it.price && p.price !== it.price) { out.push({ pid: it.pid, status: 'changed', price: p.price }); continue; }
+        const res = await purchase(env, gid, uid, it.pid, it.qty, null);
+        if (res.busy) { out.push({ pid: it.pid, status: 'error', error: '다른 결제가 처리 중이에요' }); continue; }
+        if (res.error) { out.push({ pid: it.pid, status: 'error', error: res.error }); continue; }
+        await upsertProfile(env, s.user).catch(() => {});
+        const done = await completePurchase(env, ctx, gid, s.user, res, '웹');
+        if (done.upTier) ups.push(done.upTier);
+        out.push({ pid: it.pid, status: 'delivered', order: { id: res.order.id, qty: res.order.qty, total: res.order.total, product: res.product.name }, items: res.items || [], autoPending: res.autoPending || 0, autoRefund: res.autoRefund || 0, dmOk: done.dmOk, banner: res.banner ? { days: res.banner.days } : null });
+        continue;
+      }
       const res = await kkPurchase(env, gid, s.user, it.sku, it.price, '웹');
       if (res.changed) out.push({ sku: it.sku, status: 'changed', price: res.price });
       else if (res.error) out.push({ sku: it.sku, status: 'error', error: res.error, lack: res.lack || 0 });
-      else out.push({ sku: it.sku, status: 'pending', rec: res.rec, upTier: res.upTier || null });
+      else { out.push({ sku: it.sku, status: 'pending', rec: res.rec }); if (res.upTier) ups.push(res.upTier); }
     }
     if (out.some((x) => x.rec)) await upsertProfile(env, s.user).catch(() => {});
     const done = await Promise.all(out.map((x) => (x.rec ? kkWait(env, x.rec, 15000).catch(() => ({ status: 'pending' })) : null)));
     const u = await getUser(env, gid, uid);
-    const up = out.map((x) => x.upTier).filter(Boolean).at(-1);
+    const up = ups.at(-1);
     return json({
       balance: u.balance,
       upTier: up ? { name: up.name, discount: up.discount } : null,
       results: out.map((x, i) => {
-        if (!x.rec) return { sku: x.sku, status: x.status, price: x.price, error: x.error, lack: x.lack };
+        if (!x.rec) return x;
         const r = done[i];
         return { sku: x.sku, status: r.status === 'done-elsewhere' ? 'delivered' : r.status, order: { id: x.rec.oid, total: x.rec.price, product: x.rec.name }, items: r.codes || [], dmOk: r.dmOk !== false };
       }),

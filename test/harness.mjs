@@ -810,6 +810,23 @@ w = await wj('/api/web/review', { sid: 's_user', body: { id: rvOrder, stars: 4, 
 expect(w.data.ok && textOf(lastCall((c) => c.path === '/channels/log_review/messages').body).includes('웹에서 쓴 후기'), '웹 후기 → 후기 로그');
 w = await wj('/api/web/review', { sid: 's_user', body: { id: rvOrder, stars: 4, content: '두번째' } });
 expect(w.status === 400, '웹 후기 중복 차단');
+// 장바구니: 일반 상품 (수량 · 등급 할인 · 재고는 바로 구매와 같게)
+w = await wj('/api/web/shop', { sid: 's_user' });
+const cp1 = w.data.products.find((p) => p.id === 1);
+expect(cp1 && cp1.stock >= 2, '장바구니 테스트용 재고', cp1);
+const cBal0 = (await QDB.prepare("SELECT balance FROM users WHERE guild_id = 'g1' AND user_id = ?").bind(WU.id).first()).balance;
+await QDB.prepare("UPDATE users SET balance = 100000 WHERE guild_id = 'g1' AND user_id = ?").bind(WU.id).run();
+const cStock = (await QDB.prepare('SELECT COUNT(*) AS n FROM stock WHERE product_id = 1 AND order_id IS NULL').first()).n;
+w = await wj('/api/web/cart', { sid: 's_user', body: { items: [{ pid: 1, qty: 2, price: cp1.price }, { pid: 1, qty: 1, price: cp1.price }, { pid: 999999, qty: 1, price: 1000 }] } });
+const pr = w.data.results || [];
+expect(w.status === 200 && pr.length === 2 && pr[0].status === 'delivered' && pr[0].order.qty === 2 && pr[0].items.length === 2, '장바구니 · 일반 상품 수량대로 결제 · 전달', w.data);
+expect(pr[1].status === 'error' && pr[1].pid === 999999, '장바구니 · 없는 상품만 실패');
+expect(w.data.balance === 100000 - pr[0].order.total && (await QDB.prepare('SELECT COUNT(*) AS n FROM stock WHERE product_id = 1 AND order_id IS NULL').first()).n === cStock - 2, '장바구니 · 잔액 · 재고 차감');
+w = await wj('/api/web/cart', { sid: 's_user', body: { items: [{ pid: 1, qty: 1, price: cp1.price + 100 }] } });
+expect(w.data.results[0].status === 'changed' && w.data.results[0].price === cp1.price, '장바구니 · 상품 가격이 바뀌면 결제 안 함');
+w = await wj('/api/web/cart', { sid: 's_user', body: { items: [{ pid: 1, qty: 999, price: cp1.price }] } });
+expect(w.data.results[0].status === 'error' && /재고|최대/.test(w.data.results[0].error), '장바구니 · 재고보다 많으면 실패');
+await QDB.prepare("UPDATE users SET balance = ? WHERE guild_id = 'g1' AND user_id = ?").bind(cBal0, WU.id).run();
 w = await wj('/api/admin/overview?days=30', { sid: 's_admin' });
 expect(w.data.series.length === 30 && w.data.totalOrders > 0 && typeof w.data.pendingCount === 'number', '대시보드 30일 · 전체 주문 · 대기 충전', { len: w.data.series.length, t: w.data.totalOrders });
 w = await wj('/api/admin/notice', { sid: 's_admin', body: { notice: '웹에서 쓴 공지' } });
