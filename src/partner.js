@@ -232,12 +232,18 @@ export async function shopStats(env, gid) {
   return { buyers: o?.buyers || 0, orders: o?.orders || 0, reviews: r?.n || 0 };
 }
 const statsLine = (st) => `\n\n> 🛒 구매자 **${st.buyers.toLocaleString('ko-KR')}명** · 📦 구매 **${st.orders.toLocaleString('ko-KR')}건** · ⭐ 후기 **${st.reviews.toLocaleString('ko-KR')}개**`;
+// 임베드 안의 @everyone · @here 는 알림이 안 가요 → 홍보 글에 있으면 메시지 본문으로 빼서 실제로 핑
+const PING = /@(everyone|here)\b/gi;
 export function promoPayload(pc, avatar, st) {
-  const body = `${pc.content || ''}${st && pc.stats !== false ? statsLine(st) : ''}`.trim();
+  const raw = String(pc.content || '');
+  const pings = [...new Set([...raw.matchAll(PING)].map((m) => `@${m[1].toLowerCase()}`))];
+  const text = pings.length ? raw.replace(PING, '').replace(/[ \t]+\n/g, '\n').replace(/^\s*\n/, '').trim() : raw;
+  const body = `${text}${st && pc.stats !== false ? statsLine(st) : ''}`.trim();
   const embed = { color: 0x2563EB, description: body.slice(0, 4000) || undefined, image: pc.image ? { url: pc.image } : undefined };
   return {
     username: pc.hookName.slice(0, 80), ...(avatar ? { avatar_url: avatar } : {}),
-    embeds: [embed], allowed_mentions: { parse: [] },
+    ...(pings.length ? { content: pings.join(' ') } : {}),
+    embeds: [embed], allowed_mentions: { parse: pings.length ? ['everyone'] : [] },
   };
 }
 

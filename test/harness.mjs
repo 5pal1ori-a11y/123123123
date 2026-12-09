@@ -1342,6 +1342,13 @@ expect(ppost && ppost.username === 'A+ DECO 파트너' && ppost.embeds[0].descri
 const pst = await QDB.prepare("SELECT COUNT(*) AS o, COUNT(DISTINCT user_id) AS b FROM orders o WHERE guild_id = 'g1' AND total > 0 AND NOT EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = o.id)").first();
 const rvN = (await QDB.prepare("SELECT COUNT(*) AS n FROM reviews WHERE guild_id = 'g1' AND hidden = 0").first()).n;
 const lastLine = ppost.embeds[0].description.split('\n').at(-1);
+{ // 홍보 글의 @everyone · @here → 임베드 밖 본문으로 빼서 실제 핑
+  const { promoPayload } = await import(join(root, 'src/partner.js'));
+  const pe = promoPayload({ content: '@everyone\n🎉 연말 할인 중!\n@here 지금 확인', hookName: 'A+ DECO 파트너' }, null, null);
+  expect(pe.content === '@everyone @here' && pe.allowed_mentions.parse.includes('everyone') && !/@(everyone|here)/.test(pe.embeds[0].description) && pe.embeds[0].description.startsWith('🎉 연말 할인 중!'), '홍보 글 @everyone · @here → 본문으로 빼서 핑 (임베드 안은 핑이 안 가요)', pe);
+  const pn = promoPayload({ content: '그냥 홍보', hookName: 'x' }, null, null);
+  expect(!pn.content && pn.allowed_mentions.parse.length === 0, '핑 없는 홍보 글은 멘션 막음 그대로');
+}
 expect(lastLine.includes(`구매자 **${pst.b.toLocaleString('ko-KR')}명**`) && lastLine.includes(`구매 **${pst.o.toLocaleString('ko-KR')}건**`) && lastLine.includes(`후기 **${rvN}개**`), '홍보 글 맨 아래 · 구매자 · 구매 · 후기 수', lastLine);
 await worker.scheduled({ scheduledTime: at(12, 1) }, env, ctx); await flush();
 expect(HOOKS['800000000000000001'].posts.length === 1, '하루에 한 번만');
