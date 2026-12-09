@@ -1,0 +1,69 @@
+name = "aplus-deco"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = true  # 기존 ...workers.dev 주소 유지 (디스코드 상호작용·웹훅이 이 주소를 써요)
+
+# 커스텀 도메인: dec0.shop (Cloudflare Workers Custom Domain · DNS·인증서 자동)
+[[routes]]
+pattern = "dec0.shop"
+custom_domain = true
+
+[[routes]]
+pattern = "www.dec0.shop"
+custom_domain = true
+
+# 배너·이모지·APK 를 워커 번들에 포함 (src/assets.js)
+[[rules]]
+type = "Data"
+globs = ["**/*.png", "**/*.jpg", "**/*.apk"]
+fallthrough = false
+
+# 웹 상점 화면
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = false
+
+# STORE: 데이터 저장 (Durable Object SQLite) · GATEWAY: 입장 환영용 게이트웨이 연결
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "Store"
+
+[[durable_objects.bindings]]
+name = "GATEWAY"
+class_name = "Gateway"
+
+# VAULT: 운영 데이터 백업 보관함 (본 저장소와 분리)
+[[durable_objects.bindings]]
+name = "VAULT"
+class_name = "Vault"
+
+# IMG: 부스트 로그 이미지 그리는 Worker (aplus-deco-img)
+[[services]]
+binding = "IMG"
+service = "aplus-deco-img"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Gateway", "Store"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Vault"]
+
+# 1분마다 게이트웨이 상태 확인 + 만료된 충전 신청 정리
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+DISCORD_APPLICATION_ID = "1578651301804507277"
+# 웹 상점이 연결될 디스코드 서버
+WEB_GUILD_ID = "1578646524093538365"
+PUBLIC_URL = "https://dec0.shop"
+
+# 비밀값 (wrangler secret put): DISCORD_TOKEN, SETUP_KEY
+# DISCORD_PUBLIC_KEY 는 /setup 이 자동으로 가져와요
+
+# 오픈소스 AI 모델 (Cloudflare Workers AI) — AI 상담원
+[ai]
+binding = "AI"

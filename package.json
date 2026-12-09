@@ -1,0 +1,17 @@
+{
+  "name": "aplus-deco",
+  "version": "1.0.0",
+  "description": "A+ DECO 디스코드 봇 (Components V2, Cloudflare Workers)",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "test": "node --import ./test/cf-stub.mjs test/harness.mjs && USE_D1=1 node --import ./test/cf-stub.mjs test/harness.mjs && node test/parse.mjs",
+    "assets": "node scripts/gen-assets.mjs",
+    "apk": "bash android/build.sh"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
+  },
+  "type": "module",
+  "private": true
+}

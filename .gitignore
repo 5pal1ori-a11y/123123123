@@ -1,0 +1,7 @@
+node_modules/
+img-worker/node_modules/
+.wrangler/
+img-worker/.wrangler/
+android/build/
+*.zip
+.DS_Store

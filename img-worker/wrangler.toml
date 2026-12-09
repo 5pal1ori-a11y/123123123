@@ -1,0 +1,15 @@
+name = "aplus-deco-img"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+# 본 봇에서 서비스 바인딩으로만 불러요 (공개 주소 끔)
+workers_dev = false
+
+[[rules]]
+type = "Data"
+globs = ["**/*.png", "**/*.jpg", "**/*.otf"]
+fallthrough = false
+
+[[rules]]
+type = "CompiledWasm"
+globs = ["**/*.wasm"]
+fallthrough = false
