@@ -261,11 +261,11 @@ export async function postPromos(env, gid) {
       await env.DB.prepare('UPDATE partners SET fails = fails + 1 WHERE id = ?').bind(p.id).run();
       if (gone) {
         await env.DB.prepare("UPDATE partners SET status = 'broken' WHERE id = ?").bind(p.id).run();
-        await sendDM(env, p.user_id, msg(container('red',
+        if (!isManual(p)) await sendDM(env, p.user_id, msg(container('red',
           text(head('cross', '파트너 웹후크가 사라졌어요', esc(p.guild_name))),
           text('-# 홍보 글을 보낼 수 없어요. 새 웹후크로 다시 등록하려면 관리자에게 문의해주세요'),
         ))).catch(() => {});
-        await adminLog(env, cfg, null, '파트너 웹후크 끊김', `${esc(p.guild_name)} · <@${p.user_id}> · <#${p.channel_id}>`).catch(() => {});
+        await adminLog(env, cfg, null, '파트너 웹후크 끊김', isManual(p) ? `${esc(p.guild_name)} · 직접 추가한 웹후크` : `${esc(p.guild_name)} · <@${p.user_id}> · <#${p.channel_id}>`).catch(() => {});
       }
     }
   }
@@ -285,6 +285,29 @@ export async function cronPartners(env, date) {
     const r = await postPromos(env, gid).catch((err) => ({ error: err.message }));
     if (!r.skipped) await adminLog(env, await getConfig(env, gid), null, '파트너 홍보 전송', r.error ? `오류: ${esc(r.error)}` : `성공 ${r.sent}곳 · 실패 ${r.failed}곳`).catch(() => {});
   }
+}
+
+// 관리자가 신청 · 승인 없이 웹후크 URL만 바로 추가 (채널 생성 없이 홍보 전송 대상만 등록)
+// invite 가 비어 있으면 직접 추가한 웹후크예요 (DM · 채널 없음)
+export const isManual = (p) => !p.invite;
+async function addHook(c, gid) {
+  const { env } = c;
+  const hook = parseHook(c.fields.hook);
+  const label = String(c.fields.name || '').trim().slice(0, 60);
+  if (!hook) return (await settingsView(c, true, '⚠️ 웹후크 URL을 확인해주세요 (https://discord.com/api/webhooks/... 형식)')).data;
+  const dup = await env.DB.prepare("SELECT id FROM partners WHERE guild_id = ? AND status IN ('active', 'broken', 'setting') AND webhook LIKE ?").bind(gid, `%/webhooks/${hook.id}/%`).first();
+  if (dup) return (await settingsView(c, true, '⚠️ 이미 추가된 웹후크예요')).data;
+  const wh = await rest(env, 'GET', `/webhooks/${hook.id}/${hook.token}`, undefined, { auth: false }).catch(() => null);
+  if (!wh) return (await settingsView(c, true, '⚠️ 웹후크를 찾을 수 없어요. URL을 다시 복사해주세요')).data;
+  const hookUrl = `https://discord.com/api/webhooks/${hook.id}/${hook.token}`;
+  const name = label || `웹후크 ${String(wh.name || hook.id).slice(0, 40)}`;
+  await env.DB.prepare(`INSERT INTO partners (guild_id, user_id, guild_ref, guild_name, status, name, webhook, hook_channel, reviewed_by, reviewed_at, activated_at, created_at)
+    VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(gid, c.uid, wh.guild_id || null, name, name, hookUrl, wh.channel_id || null, c.uid, now(), now(), now()).run();
+  const cfg = await getConfig(env, gid);
+  const prof = await applyHookProfile(env, gid, partnerCfg(cfg), hook).then(() => true).catch(() => false);
+  await adminLog(env, cfg, c.uid, '파트너 웹후크 직접 추가', `${esc(name)}${wh.guild_id ? ` · 서버 ${wh.guild_id}` : ''}${prof ? '' : '\n-# 웹훅 이름 · 프로필 변경 실패'}`).catch(() => {});
+  return (await settingsView(c, true, `${name} 추가 완료 · 매일 오후 9시 홍보 전송 대상이에요`)).data;
 }
 
 /* ───────────── 관리자: /파트너설정 ───────────── */
@@ -308,16 +331,17 @@ async function settingsView(c, asUpdate, note) {
       ['홍보 글 아래 숫자', pc.stats !== false ? '구매자 · 구매 · 후기 수 (보낼 때마다 새로 셈)' : '꺼짐'],
       ['현황', `파트너 ${act.filter((p) => p.status === 'active').length}곳 · 검토 대기 ${wait}건 · 등록 대기 ${ready.length}건${act.some((p) => p.status === 'broken') ? ` · 웹훅 끊김 ${act.filter((p) => p.status === 'broken').length}곳` : ''}`],
     ])),
-    act.length ? text('**파트너**\n' + act.slice(0, 10).map((p) => `-# ${p.status === 'broken' ? '⚠️ ' : ''}<#${p.channel_id}> · ${esc(p.guild_name)} · <@${p.user_id}>`).join('\n')) : null,
+    act.length ? text('**파트너**\n' + act.slice(0, 10).map((p) => `-# ${p.status === 'broken' ? '⚠️ ' : ''}${isManual(p) ? `🔗 ${esc(p.guild_name)} · 웹후크 직접 추가` : `<#${p.channel_id}> · ${esc(p.guild_name)} · <@${p.user_id}>`}`).join('\n')) : null,
     note ? text(`-# ${note}`) : null,
     row(channelSelect('pts:log', '파트너 신청 로그 채널', pc.log)),
     ready.length ? row(select('pts:reg', '승인된 신청 → 웹후크 등록하기', ready.map((p) => ({ label: String(p.guild_name).slice(0, 100), value: String(p.id), emoji: 'edit', description: `<@${p.user_id}> · discord.gg/${p.invite}`.slice(0, 100) })))) : null,
-    act.length ? row(select('pts:end', '파트너 해제 (채널 삭제)', act.map((p) => ({ label: `${p.emoji || ''} ${p.guild_name}`.trim().slice(0, 100), value: p.id, emoji: 'trash', description: p.status === 'broken' ? '웹훅 끊김' : '활성' })))) : null,
+    act.length ? row(select('pts:end', '파트너 해제 (채널 삭제 · 웹후크 제거)', act.map((p) => ({ label: `${p.emoji || ''} ${p.guild_name}`.trim().slice(0, 100), value: p.id, emoji: 'trash', description: `${p.status === 'broken' ? '웹훅 끊김' : '활성'}${isManual(p) ? ' · 직접 추가' : ''}` })))) : null,
     row(
       btn('pts:toggle', pc.on ? '신청 끄기' : '신청 켜기', pc.on ? 'cross' : 'check', { style: pc.on ? 4 : 3 }),
       btn('pts:cond', '조건 변경', 'edit'),
       btn('pts:promo', '홍보 글 설정', 'notice'),
       btn('pts:hook', '웹후크 프로필', 'user'),
+      btn('pts:addhook', '웹후크 바로 추가', 'plus', { style: 3 }),
     ),
     row(btn('pts:preview', '홍보 글 미리보기', 'eye'), btn('pts:send', '지금 전체 전송', 'send'), btn('pts:block', '동종업계 단어', 'lock'), btn('pts:stats', pc.stats !== false ? '숫자 끄기' : '숫자 켜기', 'list')),
   );
@@ -354,6 +378,12 @@ export async function handlePartner(c) {
     if (act === 'home') return settingsView(c, true);
     if (act === 'reg') return setupModal(gid, int(c.values?.[0]));
     if (act === 'regm') return c.defer(() => register(c, gid, int(a1)));
+    if (act === 'addhook') {
+      return modal('pts:addhookm', '웹후크 바로 추가',
+        input('hook', '웹후크 URL', { max: 200, placeholder: 'https://discord.com/api/webhooks/...', description: '신청 · 승인 없이 바로 홍보 전송 대상에 들어가요' }),
+        input('name', '이름 (선택)', { max: 60, required: false, placeholder: '예) 딸기상점', description: '목록에 보일 이름 · 비우면 웹후크 이름' }));
+    }
+    if (act === 'addhookm') return c.defer(() => addHook(c, gid));
     if (act === 'stats') { const pc = partnerCfg(await getConfig(env, gid)); await save({ stats: pc.stats === false }, `파트너 홍보 글 숫자 ${pc.stats === false ? '켬' : '끔'}`); return settingsView(c, true); }
     if (act === 'block') {
       const pc = partnerCfg(await getConfig(env, gid));
@@ -437,8 +467,8 @@ export async function handlePartner(c) {
       if (p) {
         if (p.channel_id) await rest(env, 'DELETE', `/channels/${p.channel_id}`, undefined, { reason: '파트너 해제' }).catch(() => {});
         await env.DB.prepare("UPDATE partners SET status = 'ended' WHERE id = ?").bind(id).run();
-        await sendDM(env, p.user_id, msg(container('red', text(head('cross', '파트너가 해제됐어요', esc(p.guild_name)))))).catch(() => {});
-        await adminLog(env, await getConfig(env, gid), c.uid, '파트너 해제', `${esc(p.guild_name)} · <@${p.user_id}>`);
+        if (!isManual(p)) await sendDM(env, p.user_id, msg(container('red', text(head('cross', '파트너가 해제됐어요', esc(p.guild_name)))))).catch(() => {});
+        await adminLog(env, await getConfig(env, gid), c.uid, '파트너 해제', isManual(p) ? `${esc(p.guild_name)} · 직접 추가한 웹후크` : `${esc(p.guild_name)} · <@${p.user_id}>`);
       }
       return settingsView(c, true, p ? '해제했어요' : '이미 없는 파트너예요');
     }
