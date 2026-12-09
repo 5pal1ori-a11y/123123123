@@ -1306,6 +1306,26 @@ div.ct-tile{cursor:default}
 .ct-tile{border-radius:6px!important}
 .ct-sum{margin-top:18px}
 .pay-bar #pCart{min-width:0;padding:0 18px}
+
+/* PC: 옆에서 나오는 창 대신 가운데 창 */
+@media (min-width:861px){
+  .panel:not(.wide){top:50%;left:50%;right:auto;bottom:auto;width:min(480px,calc(100vw - 48px));height:auto;max-height:min(840px,calc(100vh - 64px));transform:translate(-50%,-50%);border:1px solid var(--line);border-radius:14px;overflow:hidden;animation:modalIn 220ms var(--ease)}
+  .panel:not(.wide).closing{animation:modalOut 160ms var(--ease) forwards}
+  .panel:not(.wide) .panel-h{height:58px;padding:0 12px 0 24px;border-bottom:0}
+  .panel:not(.wide) .panel-h b{font-size:17px;font-weight:700;letter-spacing:-.02em}
+  .panel:not(.wide) .panel-b{padding:4px 24px 24px}
+  .panel:not(.wide) .panel-f{padding:16px 24px 20px}
+}
+@keyframes modalIn{from{opacity:0;transform:translate(-50%,-48%) scale(.98)}}
+@keyframes modalOut{to{opacity:0;transform:translate(-50%,-49%) scale(.98)}}
+
+/* 장식 상세: 구매 영역도 상자 대신 구분선 */
+.dm-box{border:0!important;border-radius:0!important;background:none!important;padding:16px 0 0!important;border-top:1px solid var(--line)!important;box-shadow:none!important}
+.dm-box .kv{padding:6px 0}
+.dm-btns{margin-top:14px}
+.dm-price em{background:none!important;padding:0!important;color:#F04452!important;font-weight:800}
+.dm-box{border-top:0!important;padding-top:8px!important}
+#rvBox .rv{border:0;border-radius:0;background:none;padding:14px 0;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -2284,8 +2304,8 @@ function dmBtns() {
   return `${after < 0
       ? `<a class="btn btn-primary btn-lg" href="#/charge" onclick="closeLayer(true)">${ic('wallet')}충전하기</a>`
       : `<button class="btn btn-primary btn-lg" onclick="kkPay(this)" ${ME.blocked ? 'disabled' : ''}>${ic('bag')}구매하기</button>`}
-    ${inCart ? `<button class="btn btn-accent btn-lg" onclick="openCart()">${ic('check')}장바구니 보기</button>`
-      : `<button class="btn btn-accent btn-lg" onclick="cartAdd(KK.item);const b=$('#dmBtns');if(b)b.innerHTML=dmBtns()">${ic('plus')}장바구니 담기</button>`}`;
+    ${inCart ? `<button class="btn btn-secondary btn-lg" onclick="openCart()">${ic('check')}장바구니 보기</button>`
+      : `<button class="btn btn-secondary btn-lg" onclick="cartAdd(KK.item);const b=$('#dmBtns');if(b)b.innerHTML=dmBtns()">${ic('plus')}장바구니 담기</button>`}`;
 }
 function dmTheme(light) { DM_LIGHT = !!light; $('#dmCard')?.classList.toggle('lt', DM_LIGHT); $$('.dm-seg button').forEach((b, k) => b.classList.toggle('on', k === (DM_LIGHT ? 1 : 0))); }
 function dmReplay() { const c = $('#dmCard'); if (!c || !KK?.item) return; c.innerHTML = pcard(KK.item); c.classList.remove('replay'); void c.offsetWidth; c.classList.add('replay'); }
