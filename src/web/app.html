@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0E0B18">
+<meta name="theme-color" content="#141210">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')==='light'?'light':'dark'}catch(e){}</script>
 <title>A+ DECO</title>
 <link rel="icon" href="/img/logo.png">
 <link rel="apple-touch-icon" href="/img/logo.png">
@@ -16,9 +17,10 @@
 <style>
 /* ══════════ Tokens ══════════ */
 :root{
-  --primary:#6472FF;--primary-h:#7A86FF;--primary-l:#1B1B33;--primary-r:rgba(100,114,255,.28);
-  --bg:#0E0B18;--surface:#17141F;--subtle:#131019;--hover:#221E30;
-  --text:#F3F1F8;--text-2:#A49EB4;--text-3:#6E6880;--line:#272233;--line-2:#363046;
+  --primary:#EC5B3E;--primary-h:#F2714F;--primary-l:#2B1A14;--primary-r:rgba(236,91,62,.3);
+  --cream:#F2EEE5;--cream-h:#FFFFFF;--on-cream:#1A1714;--blurple:#5865F2;--tile:#1F1C19;--tile-2:#2A2622;--nav-bg:rgba(20,18,16,.82);--star:#EF5B3E;
+  --bg:#141210;--surface:#1C1916;--subtle:#181613;--hover:#262220;
+  --text:#F2EEE5;--text-2:#A69E93;--text-3:#6F685F;--line:#2A2622;--line-2:#3A352F;
   --success:#34D399;--success-l:#0F2A20;--success-b:#1C5240;--warning:#FBBF24;--warning-l:#2A2208;--warning-b:#574611;--danger:#F87171;--danger-l:#2A1212;--danger-b:#5A2525;
   --r-card:14px;--r-ctl:9px;--r-sm:7px;
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;--s10:40px;--s12:48px;
@@ -930,22 +932,267 @@ main.app{min-height:calc(100vh - 60px);padding-bottom:var(--s12)}
 .g-price s{font-size:13px;font-weight:500;color:var(--text-3);margin-left:6px}
 .g-sub{font-size:12px;color:var(--text-3);margin-top:2px}
 .g-item.out .g-img{opacity:.45}.g-item.out .g-price{color:var(--text-3)}
+
+/* ══════════ 리디자인: 따뜻한 다크 · 크림 버튼 · 코랄 포인트 (밝은 화면 전환 가능) ══════════ */
+html{color-scheme:dark}
+html[data-theme=light]{color-scheme:light;
+  --bg:#F2EEE5;--surface:#FBF9F4;--subtle:#EDE8DE;--hover:#E6E0D4;
+  --text:#1C1916;--text-2:#5E574E;--text-3:#8F877C;--line:#DDD5C7;--line-2:#CBC2B2;
+  --tile:#E8E2D6;--tile-2:#DAD2C3;--nav-bg:rgba(242,238,229,.86);
+  --primary-l:#F9E3DB;--primary-h:#D9482C;
+  --success:#1F8A52;--success-l:#E3F3EA;--success-b:#A8D9BD;--warning:#A86A00;--warning-l:#FBF0D6;--warning-b:#EBCF8A;--danger:#C8382A;--danger-l:#FBE3E0;--danger-b:#F0B3AB;
+  --sh-1:0 1px 2px rgba(60,40,20,.06);--sh-2:0 1px 3px rgba(60,40,20,.08);--sh-pop:0 24px 60px rgba(60,40,20,.18),0 4px 12px rgba(60,40,20,.08);
+  --cream:#1C1916;--cream-h:#000;--on-cream:#F2EEE5}
+:root{--ph-bg:var(--tile);--ph-ic:var(--text-3)}
+body{background:var(--bg)}
+.btn-primary{background:var(--cream);color:var(--on-cream);box-shadow:none}
+.btn-primary:hover:not(:disabled){background:var(--cream-h)}
+.btn-primary.loading::after{border-color:rgba(128,128,128,.35);border-top-color:var(--on-cream)}
+.stars i.on{color:var(--star)}.stars.lg{font-size:21px;gap:3px}
+.overlay{background:rgba(8,6,4,.62)}
+html[data-theme=light] .overlay{background:rgba(40,30,20,.34)}
+
+/* 공지 바 */
+.ntc{background:var(--primary-l);color:var(--text);font-size:13px;font-weight:600;border-bottom:1px solid var(--line)}
+.ntc .container>span{display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;min-width:0}
+.ntc svg.i{width:15px;height:15px;flex:none;color:var(--primary)}
+.ntc span span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 상단 메뉴 */
+.nav{background:var(--nav-bg)}
+.nav-in{grid-template-columns:auto 1fr auto;height:68px;gap:40px}
+.brand{font-size:19px;font-weight:800;letter-spacing:-.03em}
+.brand .logo{width:34px;height:34px}
+.nav-links{height:68px;gap:4px;justify-self:start}
+.nav-links a{font-size:15px;font-weight:700;color:var(--text-2);padding:0 10px}
+.nav-links a.on::after{background:var(--text);left:10px;right:10px;bottom:17px;height:2px}
+.nav-right{gap:10px}
+.nav-ic{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--text);cursor:pointer;transition:background var(--fast)}
+.nav-ic:hover{background:var(--hover)}.nav-ic svg{width:18px;height:18px}
+.profile-btn{background:var(--surface)}
+
+/* 상점 첫 화면 배너 */
+main.app{overflow-x:clip}
+.sh{position:relative;width:100vw;margin-left:calc(50% - 50vw);overflow:hidden;background:radial-gradient(50% 90% at 82% 35%,rgba(236,91,62,.32),transparent 65%),radial-gradient(40% 70% at 10% 100%,rgba(88,101,242,.22),transparent 60%),#0D0B09;color:#fff;isolation:isolate}
+.sh-bg{position:absolute;inset:-80px;background-size:cover;background-position:center;filter:blur(50px) saturate(1.6) brightness(.72);transform:scale(1.25);z-index:-2}
+.sh-plain .sh-bg{inset:0;filter:none;transform:none;background:radial-gradient(55% 80% at 80% 30%,rgba(236,91,62,.45),transparent 62%),radial-gradient(45% 70% at 15% 95%,rgba(88,101,242,.32),transparent 60%),#15110E}
+.sh-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(10,8,6,.86) 0%,rgba(10,8,6,.4) 55%,rgba(10,8,6,.12)),linear-gradient(0deg,rgba(10,8,6,.92),transparent 45%)}
+.sh-in{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:40px;min-height:430px;padding-top:56px;padding-bottom:36px}
+.sh-l{min-width:0;animation:shIn .6s var(--ease) both}
+@keyframes shIn{from{opacity:0;transform:translateY(12px)}}
+.sh-eye{display:inline-block;font-size:13px;font-weight:700;color:rgba(255,255,255,.72);letter-spacing:.02em}
+.sh-t{margin:10px 0 0;font-size:56px;line-height:1.06;font-weight:850;letter-spacing:-.04em;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.45);max-width:11em;overflow-wrap:anywhere}
+.sh-en{margin-top:8px;font-size:15px;color:rgba(255,255,255,.6);font-weight:600}
+.sh-sub{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;margin:18px 0 0;font-size:15px;color:rgba(255,255,255,.75)}
+.sh-sub b{font-size:24px;font-weight:800;color:#fff;letter-spacing:-.02em}
+.sh-sub s{color:rgba(255,255,255,.45)}
+.sh-sub em{align-self:center;font-style:normal;font-size:13px;font-weight:750;color:#fff;background:var(--primary);padding:3px 9px;border-radius:7px}
+.sh-cta{display:flex;align-items:center;gap:20px;margin-top:28px}
+.sh-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;height:48px;padding:0 24px;border-radius:999px;background:#fff;color:#141210;font-size:15px;font-weight:750;box-shadow:0 8px 24px rgba(0,0,0,.3);transition:transform .15s}
+.sh-btn:hover{transform:translateY(-1px)}.sh-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.sh-link{display:inline-flex;align-items:center;gap:2px;color:rgba(255,255,255,.82);font-size:14.5px;font-weight:650}
+.sh-link svg{width:16px;height:16px}.sh-link:hover{color:#fff}
+.sh-r{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;margin-right:40px;animation:shIn .6s .08s var(--ease) both}
+.sh-av{position:relative;width:250px;height:250px;display:grid;place-items:center;margin-bottom:12px}
+.sh-av .f{width:82%;height:82%;border-radius:50%;object-fit:cover;background:#5865F2;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.sh-av .fr{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,0,0,.4))}
+.sh-r b{font-size:16px;font-weight:750;color:#fff}.sh-r small{font-size:13.5px;color:rgba(255,255,255,.72)}
+.sh-strip{display:flex;gap:12px;padding-bottom:30px;overflow-x:auto;scrollbar-width:none}
+.sh-strip::-webkit-scrollbar{display:none}
+.sh-strip button{all:unset;cursor:pointer;position:relative;flex:none;width:170px;height:68px;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);opacity:.55;transition:opacity .2s,box-shadow .2s}
+.sh-strip button:hover{opacity:.9}
+.sh-strip button.on{opacity:1;box-shadow:inset 0 0 0 2px #fff}
+.sh-strip .bgx{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(14px) saturate(1.5) brightness(.75)}
+.sh-strip img{position:relative;display:block;width:100%;height:100%;object-fit:contain;padding:6px;box-sizing:border-box}
+
+/* 탭 · 검색 · 정렬 한 줄 */
+.sb{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:28px;border-bottom:1px solid var(--line)}
+.sb-tabs{display:flex;gap:26px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.sb-tabs::-webkit-scrollbar{display:none}
+.sb-tabs button{all:unset;cursor:pointer;position:relative;flex:none;height:56px;display:flex;align-items:center;font-size:16px;font-weight:700;color:var(--text-3);white-space:nowrap;transition:color .15s}
+.sb-tabs button:hover{color:var(--text-2)}.sb-tabs button.on{color:var(--text)}
+.sb-tabs button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--text);border-radius:2px}
+.sb-tabs sup{align-self:flex-start;margin:15px 0 0 3px;font-size:11px;font-weight:600;color:var(--text-3)}
+.sb-tools{display:flex;gap:8px;flex:none}
+.sb-search{display:flex;align-items:center;gap:8px;width:250px;height:42px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text-3);transition:border-color var(--fast)}
+.sb-search:focus-within{border-color:var(--text-3)}
+.sb-search svg{width:17px;height:17px;flex:none}
+.sb-search input{flex:1;min-width:0;border:0;background:transparent;outline:none;font:inherit;font-size:14px;color:var(--text)}
+.sb-search input::placeholder{color:var(--text-3)}
+.sb-sel{height:42px;padding:0 36px 0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238F877C' stroke-width='2.4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;-webkit-appearance:none;appearance:none;font:inherit;font-size:14px;font-weight:650;color:var(--text);cursor:pointer}
+.sb-meta{font-size:14px;color:var(--text-2);margin:20px 0 18px}.sb-meta b{color:var(--text);font-weight:750}
+
+/* 상품 · 장식 카드 */
+.g2{gap:18px}
+.g-item{display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:var(--surface);border:1px solid var(--line);padding-bottom:16px;transition:transform .2s var(--ease),border-color .2s}
+.g-item:hover{transform:translateY(-2px);border-color:var(--line-2)}
+.g-img{border-radius:0;background:var(--tile)}
+.g-name,.g-price,.g-sub{margin-left:16px;margin-right:16px}
+.g-name{margin-top:14px;font-weight:650}
+.g-mark{background:rgba(12,10,8,.72)}
+.dk-head{padding:44px 0 0}.dk-head .h1{font-size:34px;font-weight:850;letter-spacing:-.035em}
+.dk-grid{gap:16px}
+.dk-card{border-radius:18px;overflow:hidden;background:var(--surface);border:1px solid var(--line);padding-bottom:14px;transition:transform .2s var(--ease),border-color .2s}
+.dk-card:hover{transform:translateY(-2px);border-color:var(--line-2)}
+.dk-tile{border-radius:0;background:var(--tile)}
+.dk-face{background:var(--tile-2)}
+.dk-card .dk-name,.dk-card .dk-en,.dk-card .dk-price,.dk-card .dk-kind{margin-left:14px;margin-right:14px}
+.dk-card .dk-name{margin-top:12px;font-weight:650}
+.dk-price em{font-style:normal;font-size:12.5px;font-weight:750;color:var(--primary)}
+.dk-row .dk-tile{border-radius:12px}
+
+/* 장식 상세: 왼쪽 미리보기 · 오른쪽 정보 */
+.panel.wide .panel-b{padding:0}
+.panel.wide .panel-h{position:absolute;top:14px;right:14px;z-index:6;height:auto;padding:0;border:0;background:none}
+.panel.wide .panel-h b{display:none}
+.panel.wide .panel-h .btn{width:40px;height:40px;border-radius:50%;background:var(--hover);color:var(--text)}
+.panel.wide .grab{z-index:6}
+@media (min-width:861px){
+  .panel.wide{top:50%;left:50%;right:auto;bottom:auto;width:min(1160px,calc(100vw - 48px));height:min(720px,calc(100vh - 48px));transform:translate(-50%,-50%);border:1px solid var(--line);border-radius:22px;overflow:hidden;animation:wideIn 260ms var(--ease)}
+  .panel.wide.closing{animation:wideOut var(--med) var(--ease) forwards}
+  .panel.wide .panel-b{overflow:hidden}
+  .panel.wide .dm{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);height:100%}
+  .panel.wide .dm-stage{height:100%}
+  .panel.wide .dm-info{overflow-y:auto;overscroll-behavior:contain;padding:40px 36px 32px}
+}
+@keyframes wideIn{from{opacity:0;transform:translate(-50%,-48%) scale(.98)}}
+@keyframes wideOut{to{opacity:0;transform:translate(-50%,-48%) scale(.98)}}
+.dm-stage{position:relative;display:grid;place-items:center;overflow:hidden;background:#0F0D0B;min-height:440px;isolation:isolate}
+.dm-bg{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(40px) saturate(1.4) brightness(.5);transform:scale(1.2);z-index:-1}
+.dm-tools{position:absolute;left:16px;top:16px;display:flex;gap:8px;z-index:4}
+.dm-seg{display:flex;padding:3px;border-radius:12px;background:rgba(0,0,0,.38);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.dm-seg button{all:unset;cursor:pointer;width:34px;height:30px;display:grid;place-items:center;border-radius:9px;color:rgba(255,255,255,.6)}
+.dm-seg button.on{background:rgba(255,255,255,.16);color:#fff}
+.dm-seg svg{width:16px;height:16px}
+.dm-replay{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:12px;background:rgba(0,0,0,.38);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:#fff;font-size:13px;font-weight:650;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.dm-replay svg{width:15px;height:15px}
+.dm-cardsk{width:280px;height:480px;border-radius:14px;opacity:.4}
+.dm-card{--pc-bg:#232428;--pc-blk:#2B2D31;--pc-t:#F2F3F5;--pc-t2:#B5BAC1;--pc-line:#3F4147;position:relative;width:280px;margin:72px 0 36px;border-radius:14px;overflow:hidden;background:var(--pc-bg);box-shadow:0 24px 60px rgba(0,0,0,.55);transition:background .25s}
+.dm-card.lt{--pc-bg:#FFFFFF;--pc-blk:#F2F3F5;--pc-t:#060607;--pc-t2:#4E5058;--pc-line:#E3E5E8}
+.dm-card.replay{animation:shIn .45s var(--ease)}
+.pc-banner{height:100px;background:linear-gradient(135deg,#5865F2,#8B5CF6)}
+.pc-avw{position:absolute;left:12px;top:50px;width:96px;height:96px;display:grid;place-items:center;z-index:2}
+.pc-av{width:80px;height:80px;border-radius:50%;object-fit:cover;background:#5865F2;box-shadow:0 0 0 6px var(--pc-bg)}
+.pc-fr{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.pc-on{position:absolute;right:10px;bottom:10px;width:16px;height:16px;border-radius:50%;background:#23A55A;box-shadow:0 0 0 4px var(--pc-bg)}
+.pc-body{display:flex;flex-direction:column;padding:54px 16px 16px}
+.pc-name{font-size:19px;font-weight:750;color:var(--pc-t)}
+.pc-un{font-size:13px;color:var(--pc-t2);margin:2px 0 14px}
+.pc-blk{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:8px;background:var(--pc-blk);margin-bottom:8px}
+.pc-blk i{display:block;height:8px;width:55%;border-radius:4px;background:var(--pc-line)}
+.pc-blk i.s{width:85%}.pc-blk i.s2{width:40%}
+.pc-blk span{display:flex;gap:6px}.pc-blk i.s3{width:56px;height:18px;border-radius:5px}
+.pc-msg{margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid var(--pc-line);font-size:12px;color:var(--pc-t2)}
+.pc-fx{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:3}
+.pc-np{position:relative;display:flex;align-items:center;gap:10px;height:48px;padding:0 10px;border-radius:8px;overflow:hidden;background:var(--pc-blk);margin-bottom:8px}
+.pc-np video,.pc-np>img:first-child{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pc-npav{position:relative;width:30px;height:30px;border-radius:50%;object-fit:cover}
+.pc-np b{position:relative;color:#fff;font-size:14px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.pc-plain{display:grid;place-items:center;padding:12px;border-radius:8px;background:var(--pc-blk);margin-bottom:8px}.pc-plain img{max-width:100%;max-height:180px;object-fit:contain}
+.dm-info{padding:24px 20px 28px}
+.dm-kind{font-size:13px;font-weight:650;color:var(--text-2)}
+.dm-name{margin:6px 0 0;font-size:34px;line-height:1.15;font-weight:850;letter-spacing:-.03em;overflow-wrap:anywhere}
+.dm-desc{margin:16px 0 0;font-size:15px;line-height:1.65;color:var(--text-2);white-space:pre-wrap}
+.dm-price{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:22px;padding:20px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dm-price b{font-size:34px;font-weight:850;letter-spacing:-.03em}
+.dm-price s{font-size:15px;color:var(--text-3)}
+.dm-price em{font-style:normal;font-size:14px;font-weight:750;color:var(--primary);background:var(--primary-l);padding:5px 10px;border-radius:8px}
+.dm-box{margin-top:22px;padding:16px 20px 18px;border:1px solid var(--line);border-radius:16px;background:var(--subtle)}
+.dm-box .kv{padding:6px 0}
+.dm-box .btn{margin-top:14px}
+.dm-note{margin:12px 0 0;text-align:center;font-size:12.5px;line-height:1.5;color:var(--text-3)}
+.dm-info #dkSim{margin-top:28px}
+
+/* 구매 후기 페이지 */
+.rvp{display:grid;grid-template-columns:340px minmax(0,1fr);gap:88px;padding:56px 0 20px;align-items:start}
+.rvp-side{position:sticky;top:96px}
+.rvp-h{margin:0;padding-bottom:28px;border-bottom:1px solid var(--line);font-size:44px;font-weight:850;letter-spacing:-.04em;line-height:1.1}
+.rvp-score{display:flex;align-items:center;gap:16px;margin-top:28px}
+.rvp-score>b{font-size:76px;font-weight:850;letter-spacing:-.05em;line-height:1}
+.rvp-score small{display:block;margin-top:8px;font-size:13px;color:var(--text-2)}
+.rvp-bar{display:flex;gap:3px;height:8px;margin-top:30px;border-radius:99px;overflow:hidden;background:var(--hover)}
+.rvp-bar span{border-radius:99px}
+.b5{background:var(--primary)}.b4{background:#F08C5A}.b3{background:#E2AE4A}.b2{background:#A69E93}.b1{background:#6F685F}.b0{background:var(--hover)}
+.rvp-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:16px;font-size:13px;color:var(--text-3)}
+.rvp-legend span{display:inline-flex;align-items:center;gap:5px}
+.rvp-legend i{width:7px;height:7px;border-radius:50%}
+.rvp-legend span:not(.on) i{background:var(--line-2)}
+.rvp-legend span.on{color:var(--text-2)}.rvp-legend b{font-weight:750;color:var(--text)}.rvp-legend span:not(.on) b{color:var(--text-3)}
+.rvp-write{margin-top:30px}
+.rvp-tip{display:flex;gap:8px;margin:14px 0 0;font-size:12.5px;line-height:1.5;color:var(--text-3)}.rvp-tip svg{width:15px;height:15px;flex:none;margin-top:2px}
+.rvp-compose{display:flex;align-items:center;gap:12px;height:54px;padding:0 18px 0 11px;border-radius:14px;background:var(--surface);border:1px solid var(--line);color:var(--text-3);font-size:14.5px;transition:border-color var(--fast)}
+.rvp-compose:hover{border-color:var(--line-2);color:var(--text-2)}
+.rvp-compose img{width:32px;height:32px;border-radius:50%;object-fit:cover}
+.rvp-compose span{flex:1;min-width:0}.rvp-compose svg{width:18px;height:18px}
+.rvp-tools{display:flex;justify-content:flex-end;margin:20px 0 6px}
+.rvi{display:flex;gap:16px;padding:26px 0;border-bottom:1px solid var(--line)}
+.rvi:last-child{border-bottom:0}
+.rvi-av{flex:none;width:52px;height:52px;border-radius:50%;background:var(--c);display:grid;place-items:center}
+.rvi-av svg{width:28px;height:28px;fill:#fff}
+.rvi-b{flex:1;min-width:0}
+.rvi-top{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.rvi-top b{font-size:16px;font-weight:750}
+.rvi-ok{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;color:#3BA55C}.rvi-ok svg{width:14px;height:14px}
+.rvi-top time{font-size:12.5px;color:var(--text-3)}
+.rvi .stars{margin-top:6px}
+.rvi p{margin:10px 0 0;font-size:15.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.rvi-prod{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:16px;width:100%;max-width:440px;margin-top:16px;padding:14px 14px 14px 18px;border-radius:12px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--primary)}
+button.rvi-prod{cursor:pointer;transition:border-color var(--fast)}button.rvi-prod:hover{border-color:var(--line-2);border-left-color:var(--primary)}
+.rvi-prod .grow{min-width:0}
+.rvi-prod small{display:block;font-size:12px;color:var(--text-3)}
+.rvi-prod b{display:block;margin-top:4px;font-size:15px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rvi-prod span{display:inline-flex;align-items:center;gap:2px;margin-top:8px;font-size:12.5px;color:var(--text-2)}.rvi-prod span svg{width:14px;height:14px}
+.rvi-prod img{flex:none;width:96px;height:72px;border-radius:10px;object-fit:cover;background:var(--tile)}
+.rvp-more{margin-top:18px}
+
+/* 바닥글 */
+.site-foot{display:block;padding:0;margin-top:64px;border-top:1px solid var(--line)}
+.sf-in{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;padding-top:28px;padding-bottom:36px}
+.sf-brand b{font-size:15px;font-weight:800;color:var(--text);margin-right:10px}.sf-brand span{font-size:13px;color:var(--text-3)}
+.sf-links{display:flex;gap:18px;font-size:13px}
+
+@media (max-width:1100px){.sb-search{width:200px}.rvp{gap:48px;grid-template-columns:300px minmax(0,1fr)}}
+@media (max-width:860px){
+  .nav-in{height:58px;gap:var(--s3)}
+  .nav-ic{width:36px;height:36px}
+  .sh-in{grid-template-columns:1fr;gap:6px;min-height:0;padding-top:28px;padding-bottom:20px}
+  .sh-r{order:-1;margin:0}.sh-av{width:170px;height:170px;margin-bottom:0}.sh-r b,.sh-r small{display:none}
+  .sh-t{font-size:34px}.sh-sub b{font-size:20px}.sh-cta{margin-top:20px}.sh-btn{height:44px;padding:0 20px;font-size:14.5px}
+  .sh-strip{gap:8px;padding-bottom:20px}.sh-strip button{width:112px;height:52px;border-radius:10px}
+  .sb{flex-wrap:wrap;gap:0;border-bottom:0;margin-top:18px}
+  .sb-tabs{width:100%;gap:20px;border-bottom:1px solid var(--line)}
+  .sb-tabs button{height:48px;font-size:15px}.sb-tabs sup{margin-top:12px}
+  .sb-tools{width:100%;min-width:0;padding-top:12px}.sb-search{flex:1;width:auto;min-width:0}.sb-sel{flex:none;max-width:46%;text-overflow:ellipsis}
+  .sb-meta{margin:14px 0 12px}
+  .g2,.dk-grid{gap:12px}
+  .g-name,.g-price,.g-sub{margin-left:12px;margin-right:12px}
+  .dk-card .dk-name,.dk-card .dk-en,.dk-card .dk-price,.dk-card .dk-kind{margin-left:12px;margin-right:12px}
+  .dk-head{padding-top:24px}.dk-head .h1{font-size:28px}
+  .dm-stage{min-height:0}.dm-card{width:250px;margin:64px 0 24px}
+  .dm-name{font-size:26px}.dm-price b{font-size:28px}
+  .rvp{grid-template-columns:1fr;gap:28px;padding-top:28px}.rvp-side{position:static}
+  .rvp-h{font-size:32px;padding-bottom:18px}.rvp-score{margin-top:20px}.rvp-score>b{font-size:60px}
+  .rvi{gap:12px;padding:20px 0}.rvi-av{width:42px;height:42px}.rvi-av svg{width:23px;height:23px}
+  .rvi-prod img{width:76px;height:58px}
+  .site-foot{margin-top:40px}
+}
 </style>
 </head>
 <body>
 <div id="landing" class="hide"></div>
 <div id="userApp" class="hide">
+  <div class="ntc hide" id="noticeBar"><div class="container"><span id="noticeText"></span></div></div>
   <header class="nav"><div class="container nav-in">
     <button class="hamb" id="hamb" aria-label="메뉴 열기" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
     <a class="brand" href="#/" id="brand" aria-label="A+ DECO 홈"></a>
     <nav class="nav-links" id="navLinks" aria-label="주요 메뉴"></nav>
     <div class="nav-right">
+      <button class="nav-ic" id="themeBtn" onclick="toggleTheme()" aria-label="밝은 화면으로"></button>
       <a class="bal" href="#/charge" id="navBal" aria-label="보유 잔액"></a>
-      <a class="btn btn-primary btn-sm hide-m" href="#/charge">충전</a>
       <div class="rel"><button class="profile-btn" id="profileBtn" aria-haspopup="menu" aria-label="프로필 메뉴"></button><div class="menu hide" id="userMenu" role="menu"></div></div>
     </div>
   </div></header>
-  <main class="app"><div class="container" id="view"></div><footer class="site-foot"><a href="/terms" target="_blank">이용약관</a><span>·</span><a href="/privacy" target="_blank">개인정보처리방침</a><span>·</span><span>© A+ DECO</span></footer></main>
+  <main class="app"><div class="container" id="view"></div><footer class="site-foot"><div class="container sf-in"><div class="sf-brand"><b>A+ DECO</b><span>디스코드 프로필 장식 · 니트로 · 서버 부스트</span></div><div class="sf-links"><a href="/terms" target="_blank">이용약관</a><a href="/privacy" target="_blank">개인정보처리방침</a></div></div></footer></main>
   <button class="ai-fab hide" id="aiFab" onclick="openAI()" aria-label="AI 상담"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg></button>
   <div class="drawer-dim" id="drawerDim"></div>
   <aside class="drawer" id="drawer" aria-label="메뉴" aria-hidden="true"></aside>
@@ -1002,7 +1249,7 @@ const P = {
   game:'<path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 00-4 3.6L2 15a3 3 0 005.3 2l1.2-1.4a2 2 0 011.5-.6h4a2 2 0 011.5.6l1.2 1.4A3 3 0 0022 15l-.7-6.4A4 4 0 0017.3 5z"/>',
   music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 010-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 010 5"/>',
-  sparkle:'<path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/>', filter:'<path d="M3 6h18M7 12h10M10 18h4"/>',
+  sparkle:'<path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/>', sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', moon:'<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>', filter:'<path d="M3 6h18M7 12h10M10 18h4"/>',
 };
 const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
 const DISCORD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0015.4 3l-.6 1.3a18 18 0 00-5.6 0L8.6 3a19.5 19.5 0 00-4.9 1.4C.6 9 0 13.6.3 18.1a19.8 19.8 0 006 3l1.3-2.1a12.9 12.9 0 01-2-1l.5-.4a14.2 14.2 0 0012 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.7 19.7 0 006-3c.4-5.2-.7-9.8-3.6-13.7zM8.5 15.4c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm7 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg>';
@@ -1062,7 +1309,7 @@ function openPanel(title, body, foot = '') {
     <div class="panel-b" id="pBody">${body}</div><div class="panel-f ${foot ? '' : 'hide'}" id="pFoot">${foot}</div></section>`;
   document.body.style.overflow = 'hidden';
 }
-function setPanel(title, body, foot = '') { if (title) $('#pTitle').textContent = title; $('#pBody').innerHTML = body; const f = $('#pFoot'); f.innerHTML = foot; f.classList.toggle('hide', !foot); $('#pBody').scrollTop = 0; }
+function setPanel(title, body, foot = '') { $('#layer .panel')?.classList.remove('wide'); if (title) $('#pTitle').textContent = title; $('#pBody').innerHTML = body; const f = $('#pFoot'); f.innerHTML = foot; f.classList.toggle('hide', !foot); $('#pBody').scrollTop = 0; }
 function closeLayer(instant) {
   const p = $('#layer .panel');
   document.body.style.overflow = '';
@@ -1118,7 +1365,7 @@ const stockBadge = (n) => { const [t, k] = stockState(n); return `<span class="s
 
 /* ══════════ State / Router ══════════ */
 let ME = null, SHOP = null, F = { cat: 'all', q: '', stock: 'all', sort: 'rec' }, pollTimer = null, DAYS = 7, PENDING = 0;
-const USER_TABS = [['#/', 'store', '상점'], ['#/deco', 'sparkle', '장식'], ['#/charge', 'wallet', '충전'], ['#/me', 'user', '내 정보']];
+const USER_TABS = [['#/', 'store', '상점'], ['#/deco', 'sparkle', '장식'], ['#/reviews', 'star', '구매 후기'], ['#/charge', 'wallet', '잔액 충전'], ['#/me/orders', 'receipt', '주문 내역']];
 const ADMIN_MENU = [
   ['운영', [['dash', 'layout', '대시보드'], ['assistant', 'sparkle', 'AI 비서'], ['charges', 'card', '충전 관리'], ['orders', 'receipt', '주문 관리']]],
   ['스토어', [['products', 'box', '상품 관리'], ['marketing', 'megaphone', 'AI 마케팅'], ['reviews', 'star', '후기 관리'], ['coupons', 'ticket', '쿠폰 관리'], ['notice', 'megaphone', '공지사항 관리']]],
@@ -1128,6 +1375,7 @@ const ADMIN_TITLE = Object.fromEntries(ADMIN_MENU.flatMap(([, it]) => it.map(([k
 const go = (h) => { if (location.hash === h) route(); else location.hash = h; };
 
 function showLanding() {
+  document.documentElement.dataset.theme = 'dark';
   $('#userApp').classList.add('hide'); $('#adminApp').classList.add('hide');
   const L = $('#landing'); L.classList.remove('hide');
   const steps = [
@@ -1174,16 +1422,20 @@ const menuHtml = () => `<div class="who"><img class="avatar" src="${esc(ME.user.
   ${ME.admin ? `<hr><a href="#/admin" role="menuitem">${ic('layout')}관리자 대시보드</a><a href="#/" role="menuitem">${ic('store')}상점</a>` : ''}<hr><a href="/auth/logout" role="menuitem">${ic('logout')}로그아웃</a>`;
 function renderNav() {
   const h = location.hash || '#/';
-  const on = (t) => (t === '#/' ? !/^#\/(charge|me|admin|deco)/.test(h) : h.startsWith(t));
+  const on = (t) => (t === '#/' ? !/^#\/(charge|me|admin|deco|reviews)/.test(h) : h.startsWith(t));
   const tabs = [...USER_TABS, ...(ME.admin ? [['#/admin', 'layout', '관리']] : [])];
   $('#brand').innerHTML = `${logo()}A+ DECO`;
   $('#navLinks').innerHTML = tabs.map(([href, i, l]) => `<a href="${href}" class="${on(href) ? 'on' : ''}" ${on(href) ? 'aria-current="page"' : ''}>${l}</a>`).join('');
   $('#drawer').innerHTML = `<div class="dr-head"><div class="dr-brand">${logo()}A+ DECO</div><button class="btn btn-ghost btn-icon" onclick="closeDrawer()" aria-label="메뉴 닫기">${ic('x')}</button></div>
     <div class="dr-me"><img class="avatar" src="${esc(ME.user.avatar)}" alt=""><div class="grow"><b>${esc(ME.user.name)}</b><span>${ME.tier ? `${esc(ME.tier.name)} 등급` : '일반 회원'}</span></div></div>
     <a class="dr-bal" href="#/charge"><div><small>보유 잔액</small><b class="num">${won(ME.balance)}</b></div><span class="btn btn-sm">${ic('plus')}충전</span></a>
-    <nav class="dr-links">${[...tabs, ['#/me/orders', 'receipt', '구매 내역'], ['#/me/reviews', 'star', '내 후기']].map(([href, i, l], k) => `<a href="${href}" style="--i:${k}" class="${(href === '#/me' ? h === '#/me' || h === '#/me/' : on(href)) && !(href === '#/me' && /#\/me\/(orders|reviews)/.test(h)) ? 'on' : ''}">${ic(i)}<span>${l}</span>${ic('chevR')}</a>`).join('')}</nav>
+    <nav class="dr-links">${[...tabs, ['#/me', 'user', '내 정보'], ['#/me/reviews', 'pencil', '내 후기']].map(([href, i, l], k) => `<a href="${href}" style="--i:${k}" class="${(href === '#/me' ? h === '#/me' || h === '#/me/' : on(href)) && !(href === '#/me' && /#\/me\/(orders|reviews)/.test(h)) ? 'on' : ''}">${ic(i)}<span>${l}</span>${ic('chevR')}</a>`).join('')}</nav>
     <div class="dr-foot"><a href="/terms" target="_blank">이용약관</a><a href="/privacy" target="_blank">개인정보처리방침</a><a href="/auth/logout" class="dr-out">${ic('logout')}로그아웃</a></div>`;
   $('#navBal').innerHTML = `<small>보유 잔액</small><b>${won(ME.balance)}</b>`;
+  const nt = String(ME.notice || '').trim().split('\n')[0].slice(0, 160);
+  $('#noticeBar').classList.toggle('hide', !nt);
+  $('#noticeText').innerHTML = nt ? `${ic('megaphone')}<span>${esc(nt)}</span>` : '';
+  paintThemeBtn();
   if (window.__lastBal != null && window.__lastBal !== ME.balance) { const nb = $('#navBal'); nb.classList.remove('bump'); void nb.offsetWidth; nb.classList.add('bump'); }
   window.__lastBal = ME.balance;
   $('#aiFab')?.classList.toggle('hide', !ME.aiOn);
@@ -1209,13 +1461,30 @@ function bindMenu(btn, menu) {
 }
 document.addEventListener('click', (e) => { if (!e.target.closest('.menu')) $$('.menu').forEach((d) => d.classList.add('hide')); });
 async function refreshMe() { ME = await api('/api/web/me'); }
+const savedTheme = () => { try { return localStorage.getItem('theme') === 'light' ? 'light' : 'dark'; } catch { return 'dark'; } };
+function applyTheme(admin) {
+  const t = admin ? 'dark' : savedTheme();
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'light' ? '#F2EEE5' : '#141210');
+}
+function paintThemeBtn() {
+  const b = $('#themeBtn'); if (!b) return;
+  const light = savedTheme() === 'light';
+  b.innerHTML = ic(light ? 'moon' : 'sun');
+  b.setAttribute('aria-label', light ? '어두운 화면으로' : '밝은 화면으로');
+}
+function toggleTheme() {
+  try { localStorage.setItem('theme', savedTheme() === 'light' ? 'dark' : 'light'); } catch {}
+  applyTheme(false); paintThemeBtn();
+}
 
 async function route() {
   closeDrawer();
-  clearInterval(pollTimer);
+  clearInterval(pollTimer); clearInterval(heroTimer);
   closeLayer(true);
   const h = location.hash || '#/';
   window.scrollTo(0, 0);
+  applyTheme(h.startsWith('#/admin') && ME.admin);
   if (h.startsWith('#/admin')) {
     if (!ME.admin) return go('#/');
     $('#userApp').classList.add('hide'); $('#adminApp').classList.remove('hide');
@@ -1227,6 +1496,7 @@ async function route() {
   v.classList.remove('fade-in'); void v.offsetWidth; v.classList.add('fade-in');
   try {
     if (h.startsWith('#/deco')) return await pageDeco(v);
+    if (h.startsWith('#/reviews')) return await pageReviews(v);
     if (h.startsWith('#/charge')) return await pageCharge(v);
     if (h.startsWith('#/me')) return await pageMe(v, h.split('/')[2] || 'orders');
     return await pageStore(v);
@@ -1242,7 +1512,7 @@ async function pageStore(v) {
   renderNav();
   if (HERO_DECOS === null && SHOP.products.some((p) => p.kk)) {
     HERO_DECOS = [];
-    api('/api/web/deco/catalog?cat=deco&sort=shop&limit=7').then((r) => { HERO_DECOS = (r.items || []).filter((i) => i.img).slice(0, 7); if (location.hash === '#/' || location.hash === '') renderStore(); }).catch(() => {});
+    api('/api/web/deco/catalog?cat=deco&sort=shop&limit=8').then((r) => { HERO_DECOS = (r.items || []).filter((i) => i.img).slice(0, 6); if ($('#sh')) heroGo(0); }).catch(() => {});
   }
   renderStore();
 }
@@ -1254,65 +1524,55 @@ function filtered() {
   const S = { rec: (a, b) => (b.stock > 0) - (a.stock > 0), low: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price, name: (a, b) => a.name.localeCompare(b.name, 'ko'), stock: (a, b) => b.stock - a.stock };
   return list.sort(S[F.sort] || S.rec);
 }
-function heroWear(i) {
-  const d = (HERO_DECOS || [])[i]; if (!d) return;
-  const f = document.getElementById('heroFrame'); if (f) f.src = d.img;
-  document.querySelectorAll('.hs-orb.hd').forEach((b, k) => b.classList.toggle('on', k === i));
-  const w = document.getElementById('heroWorn'); if (w) w.textContent = '착용 중 · ' + (d.ko || d.name);
-  const c = document.getElementById('heroCard'); if (c) c.innerHTML = `<div class="grow"><b>${esc(d.ko || d.name)}</b><small class="num">${won(d.price)}${d.regular ? ' · 정가 ' + won(d.regular) : ''} · 아바타 장식</small></div><a class="btn btn-primary btn-sm" href="#/deco" onclick="event.preventDefault();openDeco('${d.sku}')">바로 구매</a>`;
+/* 상점 첫 화면: 추천 장식 배너 (넓은 배경 · 오른쪽 미리보기 · 아래 썸네일) */
+let HERO_I = 0, heroTimer = null;
+const offPct = (price, regular) => (regular && regular > price ? Math.round((1 - price / regular) * 100) : 0);
+function heroHtml() {
+  const HD = HERO_DECOS && HERO_DECOS.length ? HERO_DECOS : null;
+  if (!HD) return `<section class="sh sh-plain" id="sh"><div class="sh-bg"></div><div class="sh-shade"></div><div class="container sh-in"><div class="sh-l">
+      <span class="sh-eye">A+ DECO</span><h1 class="sh-t">디스코드 프로필,<br>더 특별하게</h1>
+      <p class="sh-sub">장식 · 니트로 · 서버 부스트를 결제하면 바로 선물 링크로 받아요</p>
+      <div class="sh-cta"><a class="sh-btn" href="#/deco">장식 보러 가기</a><a class="sh-link" href="#/charge">잔액 충전${ic('chevR')}</a></div></div></div></section>`;
+  const k = HERO_I % HD.length, d = HD[k], off = offPct(d.price, d.regular);
+  return `<section class="sh" id="sh">
+    <div class="sh-bg" style="background-image:url('${esc(d.img)}')"></div><div class="sh-shade"></div>
+    <div class="container sh-in">
+      <div class="sh-l" key="${k}"><span class="sh-eye">이번 주 추천 장식</span>
+        <h1 class="sh-t">${esc(d.ko || d.name)}</h1>${d.ko ? `<div class="sh-en">${esc(d.name)}</div>` : ''}
+        <p class="sh-sub"><b class="num">${won(d.price)}</b>${d.regular ? `<s class="num">${won(d.regular)}</s>` : ''}${off ? `<em>${off}% 할인</em>` : ''}</p>
+        <div class="sh-cta"><button class="sh-btn" onclick="openDeco('${d.sku}')">장식 보러 가기</button><a class="sh-link" href="#/deco">전체 장식${ic('chevR')}</a></div></div>
+      <button class="sh-r" onclick="openDeco('${d.sku}')" aria-label="${esc(d.ko || d.name)} 미리보기"><span class="sh-av"><img class="f" src="${esc(ME.user.avatar)}" alt=""><img class="fr" src="${esc(d.img)}" alt=""></span>
+        <b>${esc(d.ko || d.name)}</b><small class="num">${won(d.price)}</small></button>
+    </div>
+    ${HD.length > 1 ? `<div class="container sh-strip" role="tablist" aria-label="추천 장식">${HD.map((x, i) => `<button class="${i === k ? 'on' : ''}" role="tab" aria-selected="${i === k}" onclick="heroGo(${i})" aria-label="${esc(x.ko || x.name)}"><span class="bgx" style="background-image:url('${esc(x.img)}')"></span><img src="${esc(x.img)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
+  </section>`;
 }
+function heroGo(i) { HERO_I = i; const el = $('#sh'); if (!el) return; el.outerHTML = heroHtml(); heroAuto(); }
+function heroAuto() {
+  clearInterval(heroTimer);
+  if (!HERO_DECOS || HERO_DECOS.length < 2) return;
+  heroTimer = setInterval(() => {
+    const el = $('#sh'); if (!el) return clearInterval(heroTimer);
+    if (document.hidden || el.matches(':hover')) return;
+    heroGo((HERO_I + 1) % HERO_DECOS.length);
+  }, 6000);
+}
+function stTab(id) { F.cat = id; $$('#stTabs button').forEach((b) => b.classList.toggle('on', String(b.dataset.id) === String(id))); renderGrid(); }
 function renderStore() {
   const v = $('#view');
   const cats = SHOP.categories.filter((c) => SHOP.products.some((p) => p.category_id === c.id));
   if (F.cat !== 'all' && !cats.some((c) => c.id === F.cat)) F.cat = 'all';
-  const notice = (ME.notice || '').trim();
   const sorts = { rec: '추천순', low: '낮은 가격순', high: '높은 가격순', name: '이름순' };
-  const DMARK = '<svg viewBox="0 0 24 24"><path d="M19.6 5.6A16 16 0 0 0 15.6 4.3l-.5 1a15 15 0 0 0-6.2 0l-.5-1a16 16 0 0 0-4 1.3C1.8 9.4 1.1 13.1 1.4 16.8a16 16 0 0 0 4.9 2.5l1-1.6a10 10 0 0 1-1.6-.8l.4-.3a11.4 11.4 0 0 0 9.8 0l.4.3-1.6.8 1 1.6a16 16 0 0 0 4.9-2.5c.4-4.3-.7-8-2.9-11.2zM8.5 14.6c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm7 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>';
-  const ORB_COLORS = [['#7983f5','#4752c4'],['#ff7aa8','#e0457b'],['#4fd38a','#2d9d5c'],['#ffc14d','#e8941a'],['#9b8cff','#6a5ae0'],['#5ec8ff','#2b8fd6'],['#ff9f6b','#e8622a'],['#6ee7c7','#18a888']];
-  const ORB_POS = [[-158,40],[-131,31],[-104,41],[-77,31],[-50,41],[-23,31],[6,40]];
-  const HD = HERO_DECOS && HERO_DECOS.length ? HERO_DECOS : null;
-  const orbPos = (deg,r,i) => { const t = deg * Math.PI / 180; return { x:(50+Math.cos(t)*r).toFixed(1), y:(50+Math.sin(t)*r).toFixed(1), sc:(0.78+(i%3)*0.13).toFixed(2), d:(i*0.4).toFixed(1) }; };
-  const HS_ORBS = ORB_POS.map(([deg,r],i) => { const o = orbPos(deg,r,i);
-    if (HD && HD[i]) return `<button class="hs-orb hd ${i===0?'on':''}" id="hb${i}" style="left:${o.x}%;top:${o.y}%;transform:translate(-50%,-50%) scale(${o.sc});--d:${o.d}s" onclick="heroWear(${i})" aria-label="${esc(HD[i].ko||HD[i].name)}"><span class="f"><img src="${esc(ME.user.avatar)}" alt=""></span><img class="fr" src="${esc(HD[i].img)}" alt="" loading="lazy"></button>`;
-    const [c1,c2] = ORB_COLORS[i % ORB_COLORS.length];
-    return `<span class="hs-orb" style="left:${o.x}%;top:${o.y}%;transform:translate(-50%,-50%) scale(${o.sc});--c1:${c1};--c2:${c2};--d:${o.d}s">${DMARK}</span>`; }).join('');
-  const worn = HD ? HD[0] : null;
-  const prices = SHOP.products.filter((p) => p.price > 0).map((p) => p.price);
-  const startFrom = Math.min(SHOP.kkFrom || Infinity, ...(prices.length ? prices : [Infinity]));
-  const rated = SHOP.products.filter((p) => p.rating && p.rating.avg);
-  const heroRating = rated.length ? (rated.reduce((a, p) => a + p.rating.avg, 0) / rated.length).toFixed(1) : null;
-  v.innerHTML = `<section class="hero">
-      <div class="hero-l">
-        <span class="hero-badge"><i></i>지금 바로 구매할 수 있어요</span>
-        <h1>내 프로필,<br><em>더 특별하게</em> 꾸며보세요</h1>
-        <p class="lead">디스코드 장식·니트로·서버 부스트를 결제하면 바로 선물 링크로 받아요. 설치도, 기다림도 없어요.</p>
-        <div class="hero-cta"><a class="btn btn-primary btn-lg" href="#/deco">장식 둘러보기</a><a class="btn btn-secondary btn-lg" href="#/charge">잔액 충전</a></div>
-        <div class="hero-stats">
-          ${startFrom !== Infinity ? `<div><div class="k">시작가</div><div class="v num">${won(startFrom)}</div></div>` : ''}
-          <div><div class="k">판매 상품</div><div class="v num">${SHOP.products.length}개</div></div>
-          ${heroRating ? `<div><div class="k">구매 후기</div><div class="v">★ ${heroRating}</div></div>` : ''}
-          <div><div class="k">전달</div><div class="v">즉시 선물링크</div></div>
-        </div>
-      </div>
-      <div class="hero-stage">
-        <div class="hs-glow"></div><div class="hs-ring"></div><div class="hs-ring r2"></div>
-        ${HS_ORBS}
-        <div class="hs-center"><img src="${esc(ME.user.avatar)}" alt=""></div>
-        ${worn ? `<img class="hs-centerfr" id="heroFrame" src="${esc(worn.img)}" alt="">` : ''}
-        <div class="hs-cap"><b>미리보기</b><span id="heroWorn">${worn ? '착용 중 · ' + esc(worn.ko || worn.name) : '로그인하면 내 아바타로 보여요'}</span></div>
-        <div class="hs-card" id="heroCard">${worn
-          ? `<div class="grow"><b>${esc(worn.ko || worn.name)}</b><small class="num">${won(worn.price)}${worn.regular ? ' · 정가 ' + won(worn.regular) : ''} · 아바타 장식</small></div><a class="btn btn-primary btn-sm" href="#/deco" onclick="event.preventDefault();openDeco('${worn.sku}')">바로 구매</a>`
-          : `<div class="grow"><b>원하는 장식을 골라보세요</b><small class="num">${startFrom !== Infinity ? won(startFrom) + '부터' : '다양한 장식'} · 아바타 장식</small></div><a class="btn btn-primary btn-sm" href="#/deco">둘러보기</a>`}</div>
-      </div>
-    </section>
-    ${ME.blocked ? `<div class="note note-red" style="margin-bottom:14px">${ic('lock')}<div><b>이용이 제한된 계정이에요.</b> ${esc(ME.blocked)}</div></div>` : ''}
-    ${notice ? `<p class="st-notice">${esc(notice.split('\n')[0]).slice(0, 140)}</p>` : ''}
-    <div class="st-bar"><div class="st-tabs" role="tablist" aria-label="카테고리"><button class="${F.cat === 'all' ? 'on' : ''}" onclick="F.cat='all';renderStore()">전체</button>${cats.map((c) => `<button class="${F.cat === c.id ? 'on' : ''}" onclick="F.cat=${c.id};renderStore()">${esc(c.name)}</button>`).join('')}</div>
-      <div class="st-tools"><button class="st-sort" onclick="F.sort={rec:'low',low:'high',high:'name',name:'rec'}[F.sort]||'rec';renderStore()">${sorts[F.sort] || '추천순'}</button>
-        <button class="st-ic" aria-label="검색" onclick="const b=$('#stSearch');b.classList.toggle('hide');if(!b.classList.contains('hide'))b.querySelector('input').focus()">${ic('search')}</button></div></div>
-    <label class="search affix st-search ${F.q ? '' : 'hide'}" id="stSearch"><span class="sr">상품 검색</span><span class="pfx">${ic('search')}</span><input class="input" type="search" placeholder="상품 이름" value="${esc(F.q)}" oninput="F.q=this.value;clearTimeout(window.__st);window.__st=setTimeout(renderGrid,120)"></label>
+  const tabs = [['all', '전체', SHOP.products.length], ...cats.map((c) => [c.id, c.name, SHOP.products.filter((p) => p.category_id === c.id).length])];
+  v.innerHTML = `${heroHtml()}
+    ${ME.blocked ? `<div class="note note-red" style="margin-top:20px">${ic('lock')}<div><b>이용이 제한된 계정이에요.</b> ${esc(ME.blocked)}</div></div>` : ''}
+    <div class="sb"><div class="sb-tabs" id="stTabs" role="tablist" aria-label="카테고리">${tabs.map(([id, l, n]) => `<button class="${String(F.cat) === String(id) ? 'on' : ''}" data-id="${id}" onclick="stTab(${typeof id === 'number' ? id : "'all'"})">${esc(l)}<sup class="num">${num(n)}</sup></button>`).join('')}</div>
+      <div class="sb-tools"><label class="sb-search"><span class="sr">상품 검색</span>${ic('search')}<input type="search" placeholder="상품 이름으로 찾기" value="${esc(F.q)}" oninput="F.q=this.value;clearTimeout(window.__st);window.__st=setTimeout(renderGrid,120)"></label>
+        <select class="sb-sel" aria-label="정렬" onchange="F.sort=this.value;renderGrid()">${Object.entries(sorts).map(([k2, l]) => `<option value="${k2}" ${F.sort === k2 ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+    <div class="sb-meta" id="sbMeta"></div>
     <div id="grid"></div>`;
   renderGrid();
+  heroAuto();
 }
 // 사진이 없는 상품: 종류별 기본 이미지 (글자 없는 아이콘)
 function cardImg(p) {
@@ -1322,6 +1582,7 @@ function cardImg(p) {
 }
 function renderGrid() {
   const list = filtered();
+  const mt = $('#sbMeta'); if (mt) mt.innerHTML = `<b class="num">${num(list.length)}</b>개의 상품`;
   $('#grid').innerHTML = list.length ? `<div class="g2">${list.map((p, idx) => {
     const out = p.stock < 1 && !p.auto, price = disc(p.price, p);
     const open = `onclick="openProduct(${p.id})" onkeydown="if(event.key==='Enter')openProduct(${p.id})" tabindex="0"`;
@@ -1606,6 +1867,61 @@ async function loadReviews(p) {
     ${d.reviews.length > 3 ? `<button class="btn btn-ghost btn-sm rv-more" onclick="showMoreReviews(this)">후기 ${d.reviews.length - 3}개 더 보기</button>` : ''}<hr class="hr">`;
 }
 
+/* 구매 후기 페이지: 왼쪽 평균 · 분포 · 후기 쓰기 / 오른쪽 목록 (정렬 · 더 보기) */
+let RV = { sort: 'new', items: [], total: 0, sum: null, seq: 0 };
+const RV_SORTS = [['new', '최신순'], ['high', '별점 높은순'], ['low', '별점 낮은순']];
+const DMARK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 5.6A16 16 0 0 0 15.6 4.3l-.5 1a15 15 0 0 0-6.2 0l-.5-1a16 16 0 0 0-4 1.3C1.8 9.4 1.1 13.1 1.4 16.8a16 16 0 0 0 4.9 2.5l1-1.6a10 10 0 0 1-1.6-.8l.4-.3a11.4 11.4 0 0 0 9.8 0l.4.3-1.6.8 1 1.6a16 16 0 0 0 4.9-2.5c.4-4.3-.7-8-2.9-11.2zM8.5 14.6c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm7 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>';
+const RV_AV = ['#5865F2', '#EC5B3E', '#3BA55C', '#FAA61A', '#EB459E', '#747F8D'];
+async function pageReviews(v) {
+  v.innerHTML = `<div class="rvp"><aside class="rvp-side"><div class="skel" style="height:52px;width:60%"></div><div class="skel" style="height:90px;margin-top:28px"></div><div class="skel" style="height:48px;margin-top:28px"></div></aside>
+    <section class="rvp-main">${'<div class="skel" style="height:120px;margin-bottom:20px"></div>'.repeat(4)}</section></div>`;
+  RV.items = []; RV.sum = null;
+  await rvLoad(true);
+}
+async function rvLoad(reset) {
+  const seq = ++RV.seq;
+  try {
+    const r = await api(`/api/web/reviews/all?sort=${RV.sort}&offset=${reset ? 0 : RV.items.length}&limit=20`);
+    if (seq !== RV.seq || !location.hash.startsWith('#/reviews')) return;
+    RV.items = reset ? r.reviews : RV.items.concat(r.reviews); RV.total = r.total; RV.sum = r.summary;
+    renderReviews();
+  } catch (e) { if (seq === RV.seq) $('#view').innerHTML = `<div style="padding-top:40px">${errorBox(e.message, 'rvLoad(true)')}</div>`; }
+}
+function rvItem(x) {
+  const color = RV_AV[x.id % RV_AV.length];
+  const link = x.deco ? `openDeco('${esc(x.deco.sku)}')` : x.productId ? `rvOpenProduct(${x.productId})` : '';
+  return `<article class="rvi"><span class="rvi-av" style="--c:${color}">${DMARK_SVG}</span><div class="rvi-b">
+      <div class="rvi-top"><b>${esc(x.name)}</b><span class="rvi-ok">${ic('shieldCheck')}구매 인증</span><time>${ago(x.createdAt)}</time></div>
+      ${starRow(x.stars)}
+      <p>${esc(x.content)}</p>
+      ${x.product ? `<${link ? 'button' : 'div'} class="rvi-prod" ${link ? `onclick="${link}"` : ''}><div class="grow"><small>${esc(x.kind || '구매한 상품')}</small><b>${esc(x.product)}</b>${link ? `<span>${x.deco ? '장식' : '상품'} 보러 가기${ic('chevR')}</span>` : ''}</div>${x.productImage ? `<img src="${esc(x.productImage)}" alt="" loading="lazy">` : ''}</${link ? 'button' : 'div'}>` : ''}
+    </div></article>`;
+}
+async function rvOpenProduct(id) {
+  try { if (!SHOP) SHOP = await api('/api/web/shop'); } catch (e) { return toast(e.message, 'err'); }
+  if (!SHOP.products.some((p) => p.id === id)) return toast('지금은 판매하지 않는 상품이에요', 'err');
+  openProduct(id);
+}
+function renderReviews() {
+  const m = RV.sum || { avg: 0, count: 0, dist: [0, 0, 0, 0, 0] };
+  const max = Math.max(1, m.count);
+  $('#view').innerHTML = `<div class="rvp">
+    <aside class="rvp-side">
+      <h1 class="rvp-h">구매 후기</h1>
+      <div class="rvp-score"><b class="num">${m.avg.toFixed(1)}</b><div>${starRow(m.avg, 'lg')}<small>후기 ${num(m.count)}건의 평균</small></div></div>
+      <div class="rvp-bar" aria-hidden="true">${m.dist.map((n, k) => (n ? `<span class="b${5 - k}" style="flex:${n / max}"></span>` : '')).join('') || '<span class="b0" style="flex:1"></span>'}</div>
+      <div class="rvp-legend">${m.dist.map((n, k) => `<span class="${n ? 'on' : ''}"><i class="b${5 - k}"></i>${5 - k}점 <b class="num">${num(n)}</b></span>`).join('')}</div>
+      <a class="btn btn-primary btn-lg btn-block rvp-write" href="#/me/orders">${ic('pencil')}후기 쓰기</a>
+      <p class="rvp-tip">${ic('msg')}<span>주문 내역에서 구매한 상품마다 후기를 남길 수 있어요. 남긴 후기는 디스코드 후기 채널에도 올라가요.</span></p>
+    </aside>
+    <section class="rvp-main">
+      <a class="rvp-compose" href="#/me/orders"><img src="${esc(ME.user.avatar)}" alt=""><span>구매한 상품의 후기를 남겨 주세요</span>${ic('send')}</a>
+      <div class="rvp-tools"><select class="sb-sel" aria-label="정렬" onchange="RV.sort=this.value;rvLoad(true)">${RV_SORTS.map(([k, l]) => `<option value="${k}" ${RV.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      ${RV.items.length ? `<div class="rvp-list">${RV.items.map(rvItem).join('')}</div>` : empty('star', '아직 후기가 없어요', '상품을 구매하고 첫 후기를 남겨 주세요')}
+      ${RV.items.length < RV.total ? `<button class="btn btn-secondary btn-block rvp-more" onclick="this.classList.add('loading');rvLoad(false)">후기 더 보기 <span class="faint num">${num(RV.items.length)} / ${num(RV.total)}</span></button>` : ''}
+    </section></div>`;
+}
+
 /* 관리자: 후기 관리 */
 async function aReviews(v) {
   const list = await api('/api/admin/reviews');
@@ -1739,19 +2055,19 @@ async function pageDeco(v) {
   DECO.items = []; DECO.total = 0;
   v.innerHTML = `<div class="dk-head"><div><h1 class="h1">디스코드 장식</h1><p class="lead" id="dkLead">결제하면 바로 선물 링크로 받아요</p></div>
       ${ME.aiOn ? `<button class="dk-sty" onclick="openStylist()">${ic('sparkle')}<span>내 프로필에 어울리는 장식</span></button>` : ''}</div>
-    <div class="dk-bar">
-      <label class="dk-search"><span class="sr">장식 검색</span>${ic('search')}<input type="search" id="dkQ" placeholder="${ME.aiOn ? '예) 핑크 고양이, 3천원 이하 겨울 이름표' : '장식 이름 검색'}" value="${esc(DECO.q)}" autocomplete="off"
+    <div class="sb"><nav class="sb-tabs" id="dkTabs" aria-label="종류"></nav>
+      <div class="sb-tools"><label class="sb-search"><span class="sr">장식 검색</span>${ic('search')}<input type="search" id="dkQ" placeholder="${ME.aiOn ? '예) 핑크 고양이, 3천원 이하 이름표' : '장식 이름으로 찾기'}" value="${esc(DECO.q)}" autocomplete="off"
         oninput="clearTimeout(window.__dq);window.__dq=setTimeout(()=>{DECO.q=this.value;loadDeco(true)},300)"></label>
-      <select class="dk-sort" aria-label="정렬" onchange="DECO.sort=this.value;loadDeco(true)">${[['shop', '추천순'], ['price_asc', '낮은 가격순'], ['price_desc', '높은 가격순'], ['name', '이름순']].map(([k, l]) => `<option value="${k}" ${DECO.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <select class="sb-sel" aria-label="정렬" onchange="DECO.sort=this.value;loadDeco(true)">${[['shop', '상점 순서'], ['price_asc', '낮은 가격순'], ['price_desc', '높은 가격순'], ['name', '이름순']].map(([k, l]) => `<option value="${k}" ${DECO.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     </div>
-    <nav class="dk-tabs" id="dkTabs" aria-label="종류"></nav>
+    <div class="sb-meta" id="dkMeta"></div>
     <div id="dkGrid"></div>`;
   renderDecoTabs();
   await loadDeco(true);
 }
 function renderDecoTabs() {
   const c = DECO.counts;
-  $('#dkTabs').innerHTML = DECO_TABS.map(([k, l]) => `<button class="${DECO.cat === k ? 'on' : ''}" onclick="DECO.cat='${k}';renderDecoTabs();loadDeco(true)">${l}${c && c[k] != null ? `<span>${num(c[k])}</span>` : ''}</button>`).join('');
+  $('#dkTabs').innerHTML = DECO_TABS.map(([k, l]) => `<button class="${DECO.cat === k ? 'on' : ''}" onclick="DECO.cat='${k}';renderDecoTabs();loadDeco(true)">${l}${c && c[k] != null ? `<sup class="num">${num(c[k])}</sup>` : ''}</button>`).join('');
 }
 async function loadDeco(reset) {
   const g = $('#dkGrid'); if (!g) return;
@@ -1776,24 +2092,32 @@ const decoThumb = (i) => i.cat === 'deco'
   : `<img class="dk-cover" src="${esc(i.img)}" alt="" loading="lazy">`;
 function renderDecoGrid() {
   const g = $('#dkGrid'); if (!g) return;
+  const mt = $('#dkMeta'); if (mt) mt.innerHTML = `<b class="num">${num(DECO.total)}</b>개의 장식`;
   if (!DECO.items.length) { g.innerHTML = empty('search', '찾는 장식이 없어요', '다른 이름이나 영문으로 검색해보세요'); return; }
   g.innerHTML = `${DECO.ai && DECO.q ? `<div class="dk-ai">${ic('sparkle')}<span>AI가 "${esc(DECO.q)}"의 뜻으로 찾았어요 · ${num(DECO.total)}개</span></div>` : ''}<div class="dk-grid">${DECO.items.map((i, k) => `<button class="dk-card" style="--i:${k % 40}" onclick="openDeco('${i.sku}')">
       <div class="dk-tile dk-${i.cat}">${decoThumb(i)}</div>
       <div class="dk-name">${esc(i.ko || i.name)}</div>${i.ko ? `<div class="dk-en">${esc(i.name)}</div>` : ''}
-      <div class="dk-price"><b>${won(i.price)}</b>${i.regular ? `<s>${won(i.regular)}</s>` : ''}</div>
+      <div class="dk-price"><b>${won(i.price)}</b>${i.regular ? `<s>${won(i.regular)}</s>` : ''}${offPct(i.price, i.regular) ? `<em>${offPct(i.price, i.regular)}%</em>` : ''}</div>
       <div class="dk-kind">${DECO_KIND[i.cat] || ''}</div></button>`).join('')}</div>
     ${DECO.items.length < DECO.total ? `<button class="btn btn-secondary btn-block dk-more" onclick="this.classList.add('loading');loadDeco(false)">더 보기 <span class="faint">${num(DECO.items.length)} / ${num(DECO.total)}</span></button>` : ''}`;
 }
 
-// 상세: 내 아바타 위에 장식 · 이름표 영상 · 프로필 효과 레이어
-function decoPreview(it) {
+// 상세: 디스코드 프로필 카드 위에 장식 · 이름표 영상 · 프로필 효과 미리보기 (다크 · 라이트 · 다시 재생)
+let DM_LIGHT = false;
+function pcard(it) {
   const pv = it.preview || {};
-  const av = `<img class="pv-avatar" src="${esc(ME.user.avatar)}" alt="">`;
-  if (pv.kind === 'deco') return `<div class="pv pv-deco"><div class="pv-ring">${av}<img class="pv-frame" src="${esc(pv.anim || it.image)}" alt=""></div><span class="pv-name">${esc(ME.user.name)}</span></div>`;
-  if (pv.kind === 'nameplate') return `<div class="pv pv-np"><div class="np-bar">${pv.video ? `<video src="${esc(pv.video)}" autoplay muted loop playsinline poster="${esc(pv.still || '')}"></video>` : `<img src="${esc(pv.still || it.image)}" alt="">`}<div class="np-user">${av}<b>${esc(ME.user.name)}</b></div></div></div>`;
-  if (pv.kind === 'profile') return `<div class="pv pv-prof"><div class="prof-card"><img class="prof-bg" src="${esc(pv.still || it.image)}" alt="">${(pv.layers || []).map((l) => `<img class="prof-fx" src="${esc(l)}" alt="">`).join('')}<div class="prof-user">${av}<b>${esc(ME.user.name)}</b></div></div></div>`;
-  return `<div class="pv pv-plain"><img src="${esc(it.image)}" alt=""></div>`;
+  const nm = esc(ME.user.name), un = esc(String(ME.user.name).toLowerCase().replace(/\s+/g, ''));
+  const frame = pv.kind === 'deco' ? `<img class="pc-fr" src="${esc(pv.anim || it.image)}" alt="">` : '';
+  const fx = pv.kind === 'profile' ? (pv.layers && pv.layers.length ? pv.layers : [pv.still || it.image]).map((l) => `<img class="pc-fx" src="${esc(l)}" alt="">`).join('') : '';
+  const np = pv.kind === 'nameplate' ? `<div class="pc-np">${pv.video ? `<video src="${esc(pv.video)}" autoplay muted loop playsinline poster="${esc(pv.still || '')}"></video>` : `<img src="${esc(pv.still || it.image)}" alt="">`}<img class="pc-npav" src="${esc(ME.user.avatar)}" alt=""><b>${nm}</b></div>` : '';
+  const plain = !['deco', 'profile', 'nameplate'].includes(pv.kind) ? `<div class="pc-plain"><img src="${esc(it.image)}" alt=""></div>` : '';
+  return `<div class="pc-banner"></div><div class="pc-avw"><img class="pc-av" src="${esc(ME.user.avatar)}" alt="">${frame}<i class="pc-on"></i></div>
+    <div class="pc-body"><b class="pc-name">${nm}</b><span class="pc-un">${un}</span>
+      ${np || plain || '<div class="pc-blk"><i></i><i class="s"></i><i class="s2"></i></div><div class="pc-blk"><i></i><span><i class="s3"></i><i class="s3"></i><i class="s3"></i></span></div>'}
+      <div class="pc-msg">@${un} 님에게 메시지 보내기</div></div>${fx}`;
 }
+function dmTheme(light) { DM_LIGHT = !!light; $('#dmCard')?.classList.toggle('lt', DM_LIGHT); $$('.dm-seg button').forEach((b, k) => b.classList.toggle('on', k === (DM_LIGHT ? 1 : 0))); }
+function dmReplay() { const c = $('#dmCard'); if (!c || !KK?.item) return; c.innerHTML = pcard(KK.item); c.classList.remove('replay'); void c.offsetWidth; c.classList.add('replay'); }
 async function loadSimilar(sku) {
   try {
     const list = await api(`/api/web/deco/similar?sku=${encodeURIComponent(sku)}`);
@@ -1815,7 +2139,8 @@ async function openStylist() {
 }
 async function openDeco(sku) {
   KK = { from: 'deco', q: '', items: null, seq: 0, item: null };
-  openPanel('장식', '<div class="skel" style="aspect-ratio:1/1;border-radius:16px"></div><div class="skel" style="height:22px;width:60%;margin-top:18px"></div><div class="skel" style="height:120px;margin-top:18px"></div>', '');
+  openPanel('장식', '<div class="dm"><div class="dm-stage"><div class="skel dm-cardsk"></div></div><div class="dm-info"><div class="skel" style="height:14px;width:30%"></div><div class="skel" style="height:34px;width:70%;margin-top:12px"></div><div class="skel" style="height:60px;margin-top:20px"></div><div class="skel" style="height:180px;margin-top:24px"></div></div></div>', '');
+  $('#layer .panel')?.classList.add('wide');
   try { KK.item = await api('/api/web/kk/item', { sku }); }
   catch (e) { setPanel(null, errorBox(e.message, `openDeco('${sku}')`)); return; }
   decoRender();
@@ -1823,18 +2148,28 @@ async function openDeco(sku) {
 }
 function decoRender() {
   const i = KK.item; ME.balance = i.balance ?? ME.balance;
-  const after = ME.balance - i.price;
-  setPanel(DECO_KIND[i.cat] || '장식', `${decoPreview(i)}
-    <div class="dk-info"><div class="dk-kind">${esc(i.category)}</div><h2 class="h2">${esc(i.name)}</h2>
-      <div class="dk-price big"><b>${won(i.price)}</b>${i.regular && i.regular > i.price ? `<s>${won(i.regular)}</s><em>${Math.round((1 - i.price / i.regular) * 100)}%</em>` : ''}</div>
-      ${i.description ? `<p class="muted" style="margin:10px 0 0;font-size:14px;white-space:pre-wrap">${esc(i.description)}</p>` : ''}</div>
-    <dl class="receipt" style="margin-top:18px"><div class="kv"><dt>결제 금액</dt><dd class="num">${won(i.price)}</dd></div>
-      <div class="kv"><dt>구매 후 잔액</dt><dd class="num" style="${after < 0 ? 'color:var(--danger)' : ''}">${after < 0 ? `${won(-after)} 부족` : won(after)}</dd></div></dl>
-    <p class="dk-note">선물 링크로 받아요. 링크를 열고 수락하면 내 프로필에 바로 적용돼요. 등급 할인 · 쿠폰은 적용되지 않아요.</p>
-    <div id="dkSim"></div>`,
-  `<div class="pay-bar"><div class="grow"><div class="k">결제 금액</div><div class="v">${won(i.price)}</div></div>${after < 0
-    ? `<a class="btn btn-primary btn-lg" href="#/charge" onclick="closeLayer(true)">충전하기</a>`
-    : `<button class="btn btn-primary btn-lg" onclick="kkPay(this)" ${ME.blocked ? 'disabled' : ''}>구매하기</button>`}</div>`);
+  const after = ME.balance - i.price, off = offPct(i.price, i.regular);
+  setPanel(DECO_KIND[i.cat] || '장식', `<div class="dm">
+    <div class="dm-stage"><div class="dm-bg" style="background-image:url('${esc(i.preview?.still || i.image)}')"></div>
+      <div class="dm-tools"><div class="dm-seg" role="group" aria-label="미리보기 테마"><button class="${DM_LIGHT ? '' : 'on'}" onclick="dmTheme(0)" aria-label="다크">${ic('moon')}</button><button class="${DM_LIGHT ? 'on' : ''}" onclick="dmTheme(1)" aria-label="라이트">${ic('sun')}</button></div>
+        <button class="dm-replay" onclick="dmReplay()">${ic('refresh')}효과 다시 재생</button></div>
+      <div class="dm-card ${DM_LIGHT ? 'lt' : ''}" id="dmCard">${pcard(i)}</div></div>
+    <div class="dm-info">
+      <div class="dm-kind">${esc(i.category || DECO_KIND[i.cat] || '장식')}</div>
+      <h2 class="dm-name">${esc(i.name)}</h2>
+      ${i.description ? `<p class="dm-desc">${esc(i.description)}</p>` : ''}
+      <div class="dm-price"><b class="num">${won(i.price)}</b>${off ? `<s class="num">${won(i.regular)}</s><em>${off}% 할인</em>` : ''}</div>
+      <div class="dm-box">
+        <div class="kv"><dt>상품 금액</dt><dd class="num">${won(i.price)}</dd></div>
+        <div class="kv"><dt>구매 후 잔액</dt><dd class="num" style="${after < 0 ? 'color:var(--danger)' : ''}">${after < 0 ? `${won(-after)} 부족` : won(after)}</dd></div>
+        ${after < 0
+          ? `<a class="btn btn-primary btn-lg btn-block" href="#/charge" onclick="closeLayer(true)">${ic('wallet')}충전하고 구매하기</a>`
+          : `<button class="btn btn-primary btn-lg btn-block" onclick="kkPay(this)" ${ME.blocked ? 'disabled' : ''}>${ic('gift')}구매하기</button>`}
+        <p class="dm-note">선물 링크로 받아요. 링크를 열고 수락하면 내 프로필에 바로 적용돼요. 등급 할인 · 쿠폰은 적용되지 않아요.</p>
+      </div>
+      <div id="dkSim"></div>
+    </div></div>`, '');
+  $('#layer .panel')?.classList.add('wide');
 }
 
 /* ══════════ AI 상담원 ══════════ */

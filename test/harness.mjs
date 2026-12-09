@@ -2311,6 +2311,22 @@ console.log('AI 기능 (검색 · 스타일리스트 · 후기 · 비서 · 티�
   const sumCalls = AIQ.filter((x) => x.input.messages?.[0]?.content?.includes('후기를 요약')).length;
   await wj(`/api/web/reviews?pid=${rvp}`, { sid: 's_user' });
   expect(AIQ.filter((x) => x.input.messages?.[0]?.content?.includes('후기를 요약')).length === sumCalls, '후기가 그대로면 요약 다시 안 만듦');
+  // 구매 후기 페이지: 전체 평균 · 분포 · 정렬 · 선택장식 사진
+  await QDB.prepare("INSERT INTO reviews (guild_id, order_id, user_id, product_id, product_name, stars, content, created_at) VALUES ('g1', 990004, 'w', NULL, '선택장식 · Snow Flurries', 2, '조금 느렸어요', 2)").run();
+  const rvAll = (await QDB.prepare("SELECT stars, COUNT(*) AS n FROM reviews WHERE guild_id = 'g1' AND hidden = 0 GROUP BY stars").all()).results;
+  w = await wj('/api/web/reviews/all', { sid: 's_user' });
+  const rvN = rvAll.reduce((a, x) => a + x.n, 0);
+  expect(w.status === 200 && w.data.total === rvN && w.data.summary.count === rvN && w.data.summary.dist.reduce((a, x) => a + x, 0) === rvN && w.data.summary.dist[3] >= 1, '구매 후기 페이지 · 전체 개수 · 별점 분포', w.data.summary);
+  expect(Math.abs(w.data.summary.avg - rvAll.reduce((a, x) => a + x.stars * x.n, 0) / rvN) < 0.06, '구매 후기 페이지 · 평균 별점');
+  expect(!w.data.reviews.some((x) => x.content.includes('spam.test')) && w.data.reviews.every((x) => x.name && !('user_id' in x)), '숨긴 후기 제외 · 이름 가림 · 유저 ID 없음');
+  const kkRv = w.data.reviews.find((x) => x.content === '조금 느렸어요');
+  expect(kkRv && kkRv.product === 'Snow Flurries' && kkRv.deco?.sku === '1574550629324431561' && kkRv.productImage.includes('avatar-decoration') && kkRv.kind === '장식', '선택장식 후기 → 장식 사진 · 종류 · 상세 열기', kkRv);
+  w = await wj('/api/web/reviews/all?sort=low&limit=1', { sid: 's_user' });
+  expect(w.data.reviews.length === 1 && w.data.reviews[0].stars === Math.min(...rvAll.map((x) => x.stars)), '후기 정렬 (별점 낮은순) · 개수 제한');
+  w = await wj('/api/web/reviews/all?sort=high&offset=1&limit=2', { sid: 's_user' });
+  expect(w.data.reviews.length === 2 && w.data.reviews[0].stars >= w.data.reviews[1].stars, '후기 더 보기 (offset)');
+  w = await wj('/api/web/reviews/all');
+  expect(w.status === 401, '구매 후기 페이지 · 로그인 필요');
   w = await wj('/api/admin/reviews', { sid: 's_admin' });
   expect(w.data.find((x) => x.content.includes('spam.test'))?.flag === '광고 링크', '관리자 화면에 AI가 숨긴 이유');
   // 5) 관리자 비서

@@ -60,6 +60,23 @@ export async function ratings(env, gid) {
   return new Map(results.map((r) => [r.product_id, { avg: Math.round(r.avg * 10) / 10, count: r.n }]));
 }
 
+// 웹 구매 후기 페이지: 전체 평균 · 별점 분포 · 정렬 · 더보기
+const RV_SORT = { new: 'r.id DESC', high: 'r.stars DESC, r.id DESC', low: 'r.stars ASC, r.id DESC' };
+export async function allReviews(env, gid, { sort = 'new', offset = 0, limit = 20 } = {}) {
+  const { results: dist } = await env.DB.prepare('SELECT stars, COUNT(*) AS n FROM reviews WHERE guild_id = ? AND hidden = 0 GROUP BY stars').bind(gid).all();
+  const by = new Map(dist.map((d) => [d.stars, d.n]));
+  const count = dist.reduce((a, d) => a + d.n, 0);
+  const avg = count ? Math.round((dist.reduce((a, d) => a + d.stars * d.n, 0) / count) * 10) / 10 : 0;
+  const { results } = await env.DB.prepare(`SELECT r.id, r.stars, r.content, r.created_at, r.product_id, r.product_name, p.name AS uname, pr.image AS pimage
+    FROM reviews r LEFT JOIN profiles p ON p.user_id = r.user_id LEFT JOIN products pr ON pr.id = r.product_id
+    WHERE r.guild_id = ? AND r.hidden = 0 ORDER BY ${RV_SORT[sort] || RV_SORT.new} LIMIT ? OFFSET ?`).bind(gid, limit, offset).all();
+  return {
+    summary: { avg, count, dist: [5, 4, 3, 2, 1].map((k) => by.get(k) || 0) },
+    total: count,
+    reviews: results.map((r) => ({ id: r.id, stars: r.stars, content: r.content, createdAt: r.created_at, product: r.product_name, productId: r.product_id ?? null, productImage: r.pimage || '', name: maskName(r.uname) })),
+  };
+}
+
 export async function listReviews(env, gid, pid, limit = 20) {
   const { results } = await env.DB.prepare(`SELECT r.id, r.stars, r.content, r.created_at, r.product_name, p.name AS uname
     FROM reviews r LEFT JOIN profiles p ON p.user_id = r.user_id

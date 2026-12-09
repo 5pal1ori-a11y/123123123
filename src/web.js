@@ -5,12 +5,12 @@ import { getConfig, setConfig, getUser, ensureUser, kvGet, kvSet, kvDel, adminLo
 import { categories, products, product, purchase, completePurchase, restockLog } from './vending.js';
 import { createCharge, cancelCharge, approveCharge, rejectCharge } from './charge.js';
 import { refreshPanels } from './live.js';
-import { saveReview, ratings, listReviews, maskName, reviewSummary } from './reviews.js';
+import { saveReview, ratings, listReviews, allReviews, maskName, reviewSummary } from './reviews.js';
 import { webReseller, adminResellers, adminResellerAction, resellerCfg } from './reseller.js';
 import { askAI, aiCfg } from './ai.js';
 import { aiSearch, similar, stylist, koNames, indexCoverage, stylistLimit } from './decoai.js';
 import { assistant, runProposal, writeCopy, makeBanner, publish, textChannels } from './aiadmin.js';
-import { kkSearch, kkQuote, kkPurchase, kkWait, kkCat, markup, sellPrice, isReseller, kkPid, kkPendingOf, decoPage, DECO_CATS } from './kk.js';
+import { kkSearch, kkQuote, kkPurchase, kkWait, kkCat, markup, sellPrice, isReseller, kkPid, kkPendingOf, decoPage, DECO_CATS, decoCatalog, KK_NAME } from './kk.js';
 import { boostPurchase, boostWait, boostPendingOf, maxBoosts, countOptions, unitOf, MONTHS } from './boost.js';
 import {
   quote, normCode, tierOf, nextTier, tiersOf, isBlacklisted, depositorOf, markRestock,
@@ -342,6 +342,20 @@ async function userApi(request, env, ctx, path, s) {
     return r.error ? err(r.error, 429) : json({ answer: r.answer });
   }
 
+  // 구매 후기 페이지: 선택장식 후기는 장식 사진 · 종류 · 상세 열기 (sku) 붙이기
+  if (path === 'reviews/all') {
+    const p = url.searchParams;
+    const r = await allReviews(env, gid, { sort: p.get('sort') || 'new', offset: Math.max(0, parseInt(p.get('offset'), 10) || 0), limit: Math.min(40, Math.max(1, parseInt(p.get('limit'), 10) || 20)) });
+    const pre = `${KK_NAME} · `;
+    let cat = null;
+    if (r.reviews.some((x) => String(x.product).startsWith(pre))) cat = await decoCatalog(env).catch(() => null);
+    const byName = cat ? new Map(cat.map((i) => [i.name, i])) : null;
+    r.reviews = r.reviews.map((x) => {
+      const d = byName && String(x.product).startsWith(pre) ? byName.get(String(x.product).slice(pre.length)) : null;
+      return d ? { ...x, product: d.name, productImage: d.img || x.productImage, kind: kkCat(d.cat), deco: { sku: d.sku, cat: d.cat } } : x;
+    });
+    return json(r);
+  }
   if (path === 'reviews') {
     const pid = parseInt(url.searchParams.get('pid'), 10) || null;
     const rt = pid ? (await ratings(env, gid)).get(pid) || null : null;
