@@ -1326,6 +1326,43 @@ div.ct-tile{cursor:default}
 .dm-price em{background:none!important;padding:0!important;color:#F04452!important;font-weight:800}
 .dm-box{border-top:0!important;padding-top:8px!important}
 #rvBox .rv{border:0;border-radius:0;background:none;padding:14px 0;border-bottom:1px solid var(--line)}
+
+/* 상점 첫 화면 섹션 */
+.hm-trust{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line);margin-bottom:8px}
+.hm-trust>div{display:flex;flex-direction:column;gap:2px;padding:22px 0 22px 20px;border-left:1px solid var(--line)}
+.hm-trust>div:first-child{border-left:0;padding-left:0}
+.hm-trust b{font-size:18px;font-weight:800;letter-spacing:-.02em}
+.hm-trust span{font-size:13px;color:var(--text-3)}
+.hm-sec{margin-top:48px}
+.hm-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px}
+.hm-h h2,.hm-gt{margin:0;font-size:22px;font-weight:800;letter-spacing:-.03em}
+.hm-gt{margin:64px 0 4px;scroll-margin-top:80px}
+.hm-more{all:unset;display:inline-flex;align-items:center;gap:2px;font-size:13.5px;font-weight:600;color:var(--text-2);cursor:pointer}.hm-more svg{width:15px;height:15px}.hm-more:hover{color:var(--text)}
+.hm-cats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.hm-cat{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.hm-cat .dk-tile{aspect-ratio:1/1!important;margin-bottom:8px}
+.hm-cat b{font-size:14.5px;font-weight:700}.hm-cat span{font-size:12.5px;color:var(--text-3)}
+.hm-cat:hover .dk-tile>img,.hm-cat:hover .dk-av,.hm-cat:hover .dk-pc,.hm-cat:hover .dk-list{transform:scale(1.04)}
+.hm-etc img{width:100%;height:100%;object-fit:cover}
+.hm-row{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 4 * 14px) / 5);gap:14px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory}
+.hm-row::-webkit-scrollbar{display:none}.hm-row>*{scroll-snap-align:start}
+.hm-rv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
+.hm-rvc{display:flex;flex-direction:column;gap:10px;padding:20px 22px 20px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.hm-rvc:not(:nth-child(3n+1)){padding-left:22px;border-left:1px solid var(--line)}
+.hm-rvt{display:flex;align-items:center;justify-content:space-between}.hm-rvt time{font-size:12px;color:var(--text-3)}
+.hm-rvc p{margin:0;font-size:14.5px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em}
+.hm-rvp{display:flex;align-items:center;gap:10px;min-width:0}
+.hm-rvp img{flex:none;width:36px;height:36px;border-radius:4px;object-fit:cover;background:var(--tile)}
+.hm-rvp span{min-width:0;display:flex;flex-direction:column}.hm-rvp b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hm-rvp small{font-size:12px;color:var(--text-3)}
+@media(max-width:860px){
+  .hm-trust{grid-template-columns:1fr 1fr}.hm-trust>div{padding:16px 0 16px 16px}.hm-trust>div:nth-child(3){border-left:0;padding-left:0}.hm-trust>div:nth-child(n+3){border-top:1px solid var(--line)}
+  .hm-trust b{font-size:16px}
+  .hm-sec{margin-top:36px}.hm-h h2,.hm-gt{font-size:19px}.hm-gt{margin-top:44px}
+  .hm-cats{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:30%;overflow-x:auto;scrollbar-width:none;gap:10px}
+  .hm-row{grid-auto-columns:44%;gap:10px}
+  .hm-rv{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:82%;overflow-x:auto;scrollbar-width:none;border-top:0;gap:10px}
+  .hm-rvc,.hm-rvc:not(:nth-child(3n+1)){padding:16px;border:1px solid var(--line);border-radius:6px}
+}
 </style>
 </head>
 <body>
@@ -1749,12 +1786,55 @@ function renderStore() {
   if (ST === 'p:all' && hasKK()) F.cat = 'all';
   v.innerHTML = `${hasKK() ? heroHtml() : ''}
     ${ME.blocked ? `<div class="note note-red" style="margin-top:20px">${ic('lock')}<div><b>이용이 제한된 계정이에요.</b> ${esc(ME.blocked)}</div></div>` : ''}
+    ${hasKK() ? `<div id="home">${homeHtml()}</div><h2 class="hm-gt" id="stTop">전체 상품</h2>` : ''}
     <div class="sb"><div class="sb-tabs" id="stTabs" role="tablist" aria-label="종류"></div><div class="sb-tools" id="stTools"></div></div>
     <div class="sb-meta" id="dkMeta"></div>
     <div id="dkGrid"></div>`;
   paintTabs(); stTools();
   if (ST.startsWith('d:')) { DECO.cat = ST.slice(2); loadDeco(true); } else renderGrid();
   heroAuto();
+  if (hasKK()) homeLoad();
+}
+/* 상점 첫 화면 섹션: 믿음 줄 · 카테고리 · 부담 없는 가격 · 최근 후기 (10분 동안 다시 안 불러요) */
+let HOME = null;
+async function homeLoad() {
+  if (HOME && Date.now() - HOME.at < 600000) return;
+  HOME = { at: Date.now(), loading: true };
+  const cats = ['deco', 'profile', 'nameplate', 'frame', 'bundle'];
+  const get = (u) => api(u).catch(() => null);
+  const [cheap, rv, ...firsts] = await Promise.all([
+    get('/api/web/deco/catalog?cat=all&sort=price_asc&limit=12'), get('/api/web/reviews/all?sort=new&limit=8'),
+    ...cats.map((c) => get(`/api/web/deco/catalog?cat=${c}&limit=1`)),
+  ]);
+  HOME = { at: Date.now(), cheap: cheap?.items || [], counts: cheap?.counts || firsts.find(Boolean)?.counts || {}, rv,
+    cats: cats.map((c, k) => ({ c, item: firsts[k]?.items?.[0] || null })).filter((x) => x.item) };
+  const el = $('#home'); if (el) el.innerHTML = homeHtml();
+}
+const decoCard = (i, k = 0) => `<button class="dk-card" style="--i:${k}" onclick="openDeco('${i.sku}')">
+  <div class="dk-tile dk-${i.cat}">${decoThumb(i)}</div>
+  <div class="dk-meta"><div class="dk-eb">${DECO_KIND[i.cat] || ''}</div><div class="dk-name">${esc(i.ko || i.name)}</div>
+  ${i.regular && i.regular > i.price ? `<s class="dk-reg">${won(i.regular)}</s>` : ''}<div class="dk-price">${offPct(i.price, i.regular) ? `<em>${offPct(i.price, i.regular)}%</em>` : ''}<b>${won(i.price)}</b></div></div></button>`;
+function homeGo(k) { stTab(k); setTimeout(() => $('#stTop')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); }
+function homeCheap() { DECO.sort = 'price_asc'; homeGo('d:all'); }
+function homeHtml() {
+  if (!HOME || HOME.loading) return `<div class="hm-trust">${'<span class="skel" style="width:160px;height:18px"></span>'.repeat(4)}</div>`;
+  const sum = HOME.rv?.summary, all = HOME.counts?.all;
+  const trust = [
+    sum?.count ? [`★ ${sum.avg.toFixed(1)}`, `구매 후기 ${num(sum.count)}개`] : null,
+    all ? [`${num(all)}종`, '디스코드 장식'] : null,
+    ['자동 지급', '결제하면 바로 처리'],
+    ['선물 링크', '수락하면 내 프로필에 적용'],
+  ].filter(Boolean);
+  const rvs = (HOME.rv?.reviews || []).filter((x) => x.content).slice(0, 6);
+  return `<section class="hm-trust">${trust.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</section>
+    ${HOME.cats.length ? `<section class="hm-sec"><div class="hm-h"><h2>카테고리</h2></div>
+      <div class="hm-cats">${HOME.cats.map(({ c, item }) => `<button class="hm-cat" onclick="homeGo('d:${c}')"><div class="dk-tile dk-${c}">${decoThumb(item)}</div><b>${DECO_KIND[c]}</b><span class="num">${num(HOME.counts[c] || 0)}개</span></button>`).join('')}
+      ${etcProducts().length ? `<button class="hm-cat" onclick="homeGo('p:all')"><div class="dk-tile hm-etc"><img src="/img/p_nitro.jpg?v=2" alt=""></div><b>니트로 · 부스트</b><span class="num">${num(etcProducts().length)}개</span></button>` : ''}</div></section>` : ''}
+    ${HOME.cheap.length ? `<section class="hm-sec"><div class="hm-h"><h2>부담 없는 가격</h2><button class="hm-more" onclick="homeCheap()">전체 보기${ic('chevR')}</button></div>
+      <div class="hm-row">${HOME.cheap.map((i, k) => decoCard(i, k)).join('')}</div></section>` : ''}
+    ${rvs.length ? `<section class="hm-sec"><div class="hm-h"><h2>최근 구매 후기</h2><a class="hm-more" href="#/reviews">전체 후기${ic('chevR')}</a></div>
+      <div class="hm-rv">${rvs.map((x) => `<a class="hm-rvc" href="#/reviews"><div class="hm-rvt">${starRow(x.stars, 'sm')}<time>${ago(x.createdAt)}</time></div>
+        <p>${esc(x.content)}</p><div class="hm-rvp">${x.productImage ? `<img src="${esc(x.productImage)}" alt="" loading="lazy">` : ''}<span><b>${esc(x.product || '')}</b><small>${esc(x.name)}</small></span></div></a>`).join('')}</div></section>` : ''}`;
 }
 // 사진이 없는 상품: 종류별 기본 이미지 (글자 없는 아이콘)
 function cardImg(p) {
@@ -2278,10 +2358,7 @@ function renderDecoGrid() {
   const g = $('#dkGrid'); if (!g) return;
   const mt = $('#dkMeta'); if (mt) mt.innerHTML = `<b class="num">${num(DECO.total)}</b>개의 장식`;
   if (!DECO.items.length) { g.innerHTML = empty('search', '찾는 장식이 없어요', '다른 이름이나 영문으로 검색해보세요'); return; }
-  g.innerHTML = `${DECO.ai && DECO.q ? `<div class="dk-ai">${ic('sparkle')}<span>AI가 "${esc(DECO.q)}"의 뜻으로 찾았어요 · ${num(DECO.total)}개</span></div>` : ''}<div class="dk-grid">${DECO.items.map((i, k) => `<button class="dk-card" style="--i:${k % 40}" onclick="openDeco('${i.sku}')">
-      <div class="dk-tile dk-${i.cat}">${decoThumb(i)}</div>
-      <div class="dk-meta"><div class="dk-eb">${DECO_KIND[i.cat] || ''}</div><div class="dk-name">${esc(i.ko || i.name)}</div>
-      ${i.regular && i.regular > i.price ? `<s class="dk-reg">${won(i.regular)}</s>` : ''}<div class="dk-price">${offPct(i.price, i.regular) ? `<em>${offPct(i.price, i.regular)}%</em>` : ''}<b>${won(i.price)}</b></div></div></button>`).join('')}</div>
+  g.innerHTML = `${DECO.ai && DECO.q ? `<div class="dk-ai">${ic('sparkle')}<span>AI가 "${esc(DECO.q)}"의 뜻으로 찾았어요 · ${num(DECO.total)}개</span></div>` : ''}<div class="dk-grid">${DECO.items.map((i, k) => decoCard(i, k % 40)).join('')}</div>
     ${DECO.items.length < DECO.total ? `<button class="btn btn-secondary btn-block dk-more" onclick="this.classList.add('loading');loadDeco(false)">더 보기 <span class="faint">${num(DECO.items.length)} / ${num(DECO.total)}</span></button>` : ''}`;
 }
 
