@@ -1,4 +1,4 @@
-// A+ DECO 이미지 Worker — 로그 · 배너 이미지를 그려서 PNG로 돌려줘요
+// A+ DECO 이미지 Worker — 부스트 로그 이미지를 그려서 PNG로 돌려줘요
 // 본 봇(aplus-deco)에서 서비스 바인딩으로만 불러요 (workers.dev 주소는 꺼져 있어요)
 // POST /boost-log { state: done|partial|failed, server, ok, fail, months, user, time } → image/png
 // POST /purchase-log { product, qty, total, source, user, order } → image/png
@@ -42,26 +42,35 @@ function fit(s, size, max, min = size) {
   return { t: `${t}…`, z: min };
 }
 
-// 구매 · 부스트 로그 (다크 · 큰 글씨): 배경(make-logs.mjs) 위에 큰 제목 · 색 글씨 한 줄 · 아래 4칸
-const BOOST_TONE = { done: '#60a5fa', partial: '#fb923c', failed: '#f87171' };
-function darkSvg(d, kind) {
-  const buy = kind === 'buy';
-  const st = buy ? 'buy' : BOOST_TONE[d.state] ? d.state : 'done';
+function svg(d, kind = 'boost') {
+  const st = kind === 'buy' ? 'buy' : BG[d.state] && d.state !== 'buy' ? d.state : 'done';
   b64cache[st] ||= toB64(BG[st]);
-  const t = (s, x, y, z, max, min, fill) => { const f = fit(s, z, max, min); return `<text x="${x}" y="${y}" font-size="${f.z}" fill="${fill}">${esc(f.t)}</text>`; };
-  const title = buy ? d.product : d.server;
-  const line = buy ? d.total : st === 'done' ? `부스트 ${d.ok} 완료` : st === 'partial' ? `${d.ok} 완료 · ${d.fail} 실패` : '부스트를 넣지 못했어요';
-  const cols = buy ? [d.user, d.qty, d.source, d.order] : [d.user, d.months, d.fail, d.time];
-  const p = fit(title, 120, 1040, 64);
-  const py = 345 - Math.round((120 - p.z) * 0.35); // 글자가 작아지면 조금 위로 (아래 줄과 붙지 않게)
-  const hi = t(line, 80, 448, 72, 1040, 44, buy ? '#34d399' : BOOST_TONE[st]);
+  const txt = (kind === 'buy' ? SLOTS.buy : SLOTS.slots).map((s) => {
+    const f = fit(d[s.id], s.z, s.w, Math.round(s.z * 0.7));
+    const x = s.a === 'm' ? s.x + s.w / 2 : s.x;
+    const y = s.y + s.h / 2 + f.z * 0.36;
+    return `<text x="${x}" y="${y}" font-size="${f.z}" fill="#ffffff"${s.a === 'm' ? ' text-anchor="middle"' : ''}>${esc(f.t)}</text>`;
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+<image href="data:image/jpeg;base64,${b64cache[st]}" x="0" y="0" width="1200" height="675"/>
+<g font-family="${SLOTS.family || 'Pretendard'}" font-weight="600" letter-spacing="-0.3">${txt}</g></svg>`;
+}
+
+// 구매 로그 (다크 · 큰 글씨): 배경(make-buy.mjs) 위에 상품 · 금액 · 구매자 · 수량 · 경로 · 주문
+function buySvg(d) {
+  b64cache.buy ||= toB64(BG.buy);
+  const t = (s, x, y, z, max, min, fill, extra = '') => { const f = fit(s, z, max, min); return `<text x="${x}" y="${y}" font-size="${f.z}" fill="${fill}"${extra}>${esc(f.t)}</text>`; };
+  const p = fit(d.product, 120, 1040, 64);
+  const py = 345 - Math.round((120 - p.z) * 0.35); // 글자가 작아지면 조금 위로 (금액과 붙지 않게)
+  const price = t(d.total, 80, 435, 72, 1040, 48, '#34d399');
+  const cols = [d.user, d.qty, d.source, d.order].map((v, i) => t(v, 80 + i * 264, 610, 38, 240, 24, '#ffffff')).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
 <defs><filter id="gl" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="14"/></filter></defs>
-<image href="data:image/jpeg;base64,${b64cache[st]}" x="0" y="0" width="1200" height="675"/>
+<image href="data:image/jpeg;base64,${b64cache.buy}" x="0" y="0" width="1200" height="675"/>
 <g font-family="${SLOTS.family || 'Pretendard'}" font-weight="900" letter-spacing="-2">
 <text x="80" y="${py}" font-size="${p.z}" fill="#ffffff">${esc(p.t)}</text>
-<g filter="url(#gl)" opacity=".55">${hi}</g>${hi}</g>
-<g font-family="${SLOTS.family || 'Pretendard'}" font-weight="900" letter-spacing="-0.6">${cols.map((v, i) => t(v, 80 + i * 264, 610, 38, 240, 24, '#ffffff')).join('')}</g></svg>`;
+<g filter="url(#gl)" opacity=".55">${price}</g>${price}</g>
+<g font-family="${SLOTS.family || 'Pretendard'}" font-weight="900" letter-spacing="-0.6">${cols}</g></svg>`;
 }
 
 /* ───────────── 환영 이미지 ───────────── */
@@ -328,7 +337,7 @@ export default {
     ready ||= initWasm(wasm);
     await ready;
     const d = await request.json().catch(() => ({}));
-    const r = new Resvg(kind === 'welcome' ? await welcomeSvg(d) : kind === 'review' ? await reviewSvg(d) : kind === 'shop' ? await shopSvg(d) : kind === 'verify' ? await verifySvg(d) : darkSvg(d, kind), { font: { fontBuffers: [new Uint8Array(FONT)], defaultFontFamily: SLOTS.family || 'Pretendard', loadSystemFonts: false }, fitTo: { mode: 'original' } });
+    const r = new Resvg(kind === 'welcome' ? await welcomeSvg(d) : kind === 'review' ? await reviewSvg(d) : kind === 'shop' ? await shopSvg(d) : kind === 'verify' ? await verifySvg(d) : kind === 'buy' ? buySvg(d) : svg(d, kind), { font: { fontBuffers: [new Uint8Array(FONT)], defaultFontFamily: SLOTS.family || 'Pretendard', loadSystemFonts: false }, fitTo: { mode: 'original' } });
     const im = r.render();
     const png = im.asPng();
     im.free(); r.free(); // 메모리에서 바로 지워요
