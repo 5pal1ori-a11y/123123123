@@ -453,14 +453,19 @@ export async function cronMBoost(env) {
     const st = String(o.status || '');
     if (!['delivered', 'partial', 'failed', 'completed', 'cancelled', 'canceled'].includes(st)) continue;
     const delivered = Number(o.delivered ?? o.done ?? (st === 'delivered' ? rec.n : st === 'failed' ? 0 : NaN));
-    await settle(env, b, rec, st, Number.isFinite(delivered) ? delivered : null, o.no_refund_reason || null);
+    // 킹콩이 알려준 실패 사유 (필드 이름이 정해져 있지 않아 흔한 이름을 차례로 · 원문도 같이 남겨요)
+    const why = [o.fail_reason, o.failure_reason, o.error_message, o.error, o.reason, o.message, o.note, o.no_refund_reason].find((x) => x && typeof x === 'string') || null;
+    await settle(env, b, rec, st, Number.isFinite(delivered) ? delivered : null, o.no_refund_reason || null, { why, kid: rec.kid, raw: JSON.stringify(o).slice(0, 700) });
     const now2 = await loadOrder(env, oid);
     if (now2?.status === 'review') await env.DB.prepare('UPDATE kv SET v = ? WHERE k = ?').bind(JSON.stringify({ ...rec, closed: true, status: st }), k).run(); // 관리자 처리 때 원가 기록용으로 남겨요
     else await env.DB.prepare('DELETE FROM kv WHERE k = ?').bind(k).run();
   }
 }
 
-async function settle(env, b, rec, st, delivered, noRefund) {
+async function settle(env, b, rec, st, delivered, noRefund, info = {}) {
+  // 실패 · 일부 실패는 원인을 관리자 로그에 남겨요 (킹콩 주문 번호 · 상태 · 사유 · 응답 원문)
+  const failLog = (cfg, title, got) => adminLog(env, cfg, null, title,
+    `#${b.order_id} <@${b.user_id}> ${b.months}개월 ${got}/${b.count}개 · ${esc(b.server_name || b.server_id)}\n> 킹콩 주문 \`${esc(info.kid || '?')}\` · 상태 \`${esc(st)}\`\n> 사유: **${esc(info.why || '킹콩이 사유를 안 보냈어요')}**${info.raw ? `\n\`\`\`json\n${info.raw.replace(/`/g, "'")}\n\`\`\`` : ''}`).catch(() => {});
   const gid = b.guild_id, oid = b.order_id;
   const cfg = await getConfig(env, gid);
   const { recordOrderCost } = await import('./profit.js');
@@ -482,12 +487,14 @@ async function settle(env, b, rec, st, delivered, noRefund) {
     await takeSource(env, oid);
     await sendDM(env, b.user_id, msg(container('red', text(head('cross', '부스트를 넣지 못했어요', `주문 #${oid} · ${won(b.total)}을 잔액으로 돌려드렸어요`))))).catch(() => {});
     await boostDetailLog(env, cfg, b, await rest(env, 'GET', `/users/${b.user_id}`).catch(() => ({ id: b.user_id })), 0, '자동 · 실패');
-    await refreshCard(env, oid);
+    await failLog(cfg, '⚠️ 부스트 자동 실패 · 전액 환불', 0);
+    await refreshCard(env, oid, info.why ? `킹콩: ${info.why}` : null);
     return;
   }
   const miss = Math.max(0, b.count - got);
   const refund = miss ? Math.floor((b.total / b.count) * miss) : 0;
   await set('done');
+  if (miss) await failLog(cfg, '⚠️ 부스트 일부 실패 · 부분 환불', got);
   await recordOrderCost(env, gid, oid, Math.round(rec.unit * got), refund).catch(() => {});
   if (refund) await env.DB.prepare('UPDATE users SET balance = balance + ?, total_spent = MAX(0, total_spent - ?) WHERE guild_id = ? AND user_id = ?').bind(refund, refund, gid, b.user_id).run();
   await sendDM(env, b.user_id, msg(container('mint', text(head('spark', '서버 부스트 완료', `${esc(b.server_name)} · ${b.months}개월 ${got}개`)),

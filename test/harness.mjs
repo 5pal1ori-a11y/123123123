@@ -248,7 +248,7 @@ async function boostMock(url, init) {
   }
   if (path.startsWith('/stock/orders/')) {
     const o = BSS.orders.find((x) => x.id === path.split('/')[3]);
-    return J({ id: o.id, status: BSS.status, delivered: BSS.status === 'partial' ? 1 : BSS.status === 'delivered' ? o.qty : 0, ...(BSS.noRefund ? { no_refund_reason: BSS.noRefund } : {}) });
+    return J({ id: o.id, status: BSS.status, delivered: BSS.status === 'partial' ? 1 : BSS.status === 'delivered' ? o.qty : 0, ...(BSS.noRefund ? { no_refund_reason: BSS.noRefund } : {}), ...(BSS.failReason ? { fail_reason: BSS.failReason } : {}) });
   }
   if (path === '/quote' && method === 'POST') {
     if (BST.mode === 'badinvite') return J({ err: '초대 링크를 확인할 수 없습니다' }, 400);
@@ -2822,8 +2822,11 @@ console.log('서버 부스트 (대리 지급)');
   // 전부 실패 → 전액 환불
   BSS.status = 'processing'; await QDB.prepare("DELETE FROM kv WHERE k LIKE 'paylock:%'").run();
   await submit('mb:m:1:2', { invite: 'discord.gg/myboostsrv' });
-  BSS.status = 'failed'; await cronMBoost(withDB(env));
+  BSS.status = 'failed'; BSS.failReason = '서버 부스트 슬롯이 가득 찼어요'; await cronMBoost(withDB(env));
   expect(await balOf(USER.id) === 48500, '전부 실패 → 전액 환불');
+  { const fl = textOf(lastCall((c) => c.path === '/channels/log_admin/messages').body);
+    expect(fl.includes('부스트 자동 실패') && fl.includes('서버 부스트 슬롯이 가득 찼어요') && fl.includes('`failed`') && fl.includes('킹콩 주문 `S'), '부스트 자동 실패 → 관리자 로그에 킹콩 사유 · 주문 번호 · 상태', fl.slice(0, 500)); }
+  BSS.failReason = null;
   // 구매자 쪽 사유로 킹콩이 환불 안 함 → 관리자 확인
   BSS.status = 'processing'; await QDB.prepare("DELETE FROM kv WHERE k LIKE 'paylock:%'").run();
   await submit('mb:m:1:2', { invite: 'discord.gg/myboostsrv' });
