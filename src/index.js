@@ -12,7 +12,7 @@ import { handleInvite, cmdInvite, cronInvites } from './invite.js';
 import { handleRandomBox, cmdRandomBox } from './randbox.js';
 import { handleGuard, cmdGuard, cronGuard } from './guard.js';
 import { cronAudit } from './audit.js';
-import { cmdMBoost, handleMBoost, cronMBoost } from './mboost.js';
+import { cmdMBoost, handleMBoost, cronMBoost, cronBoostStock } from './mboost.js';
 import { startRank, myRank, cronInvRank } from './invrank.js';
 import { cmdChatEvent, handleChatEvent, cronChatEvent, cronChatVoice } from './chatevent.js';
 import { cmdServerLog, handleServerLog, pruneMsgCache } from './serverlog.js';
@@ -620,6 +620,7 @@ const handler = {
       if (BOOST_ON) await ensureBoostProduct(env, env.WEB_GUILD_ID).catch((err) => console.log('boost product', err.message));
       await cronBoost(env).catch((err) => console.log('boost', err.message));
       await cronMBoost(env).catch((err) => console.log('mboost', err.message));
+      await cronBoostStock(env, env.WEB_GUILD_ID).catch((err) => console.log('boost stock', err.message));
       await cronRestock(env).catch((err) => console.log('restock', err.message));
       await cronResellers(env).catch((err) => console.log('resellers', err.message));
       await cronSupply(env, new Date(event.scheduledTime || Date.now())).catch((err) => console.log('supply', err.message));

@@ -88,6 +88,46 @@ async function available(env, mc, m) {
   return Math.min(mc.max, it.stock);
 }
 
+// 재고 현황용: 개월별 { open, stock(킹콩 재고 · 모르면 null), sellable }
+export async function boostStockInfo(env, mc) {
+  const st = autoOn(env, mc) ? await boostStock(env).catch(() => null) : null;
+  return Object.fromEntries(MONTHS.map((m) => {
+    const it = st?.[m];
+    const ok = mc.open[m] && (!st || (!st.paused && it && it.price < mc.prices[m]));
+    return [m, { open: !!mc.open[m], stock: st ? (ok ? it?.stock || 0 : 0) : null, price: mc.prices[m] }];
+  }));
+}
+
+// 크론(1분마다): 킹콩 부스트 재고가 늘면 입고 로그 채널로 입고 알림 (10분에 한 번까지 · 그 사이 늘어난 건 모아서)
+export async function cronBoostStock(env, gid) {
+  if (!gid) return;
+  const cfg = await getConfig(env, gid);
+  const mc = mboostCfg(cfg);
+  if (!mc.on || !autoOn(env, mc)) return;
+  const info = await boostStockInfo(env, mc);
+  if (MONTHS.some((m) => info[m].stock == null)) return; // 킹콩 연결 실패
+  const cur = Object.fromEntries(MONTHS.map((m) => [m, info[m].stock]));
+  const row0 = await env.DB.prepare("SELECT v FROM kv WHERE k = 'bstock:last'").first();
+  const last = row0 ? JSON.parse(row0.v) : null;
+  const save = (v) => env.DB.prepare("INSERT OR REPLACE INTO kv (k, v, exp) VALUES ('bstock:last', ?, ?)").bind(JSON.stringify(v), now() + 30 * 86400).run();
+  if (!last) return save({ ...cur, at: 0 });
+  const up = MONTHS.filter((m) => cur[m] > (last[m] || 0));
+  if (!up.length) return save({ ...cur, at: last.at || 0 }); // 줄었으면 기준만 낮춰요
+  if (now() - (last.at || 0) < 600) return; // 10분 안에 또 늘면 기준을 그대로 두고 다음에 모아서
+  await save({ ...cur, at: now() });
+  if (!cfg.logs?.restock) return;
+  const role = cfg.restockRole;
+  await sendLog(env, cfg, 'restock', container('mint',
+    role ? text(`<@&${role}>`) : null,
+    text(head('gift', '입고 알림', '서버 부스트')),
+    sep(),
+    text(up.map((m) => rows([['제품', `서버 부스트 ${m}개월`], ['입고', `+${cur[m] - (last[m] || 0)}개`], ['현재 재고', `${cur[m]}개`], ['가격', `${won(mc.prices[m])} · 부스트 1개`]])).join('\n\n')),
+    sep(),
+    text(`-# 입고 로그 · ${ts(now())}`),
+    row(btn('vm:buy', '지금 구매하기', 'cart')),
+  ), undefined, role ? { roles: [role] } : undefined);
+}
+
 const parseInvite = (s) => (String(s || '').trim().match(/(?:discord(?:app)?\.(?:gg|com\/invite)\/|^)([A-Za-z0-9-]{2,32})\/?$/) || [])[1] || null;
 
 /* ───────────── 손님 ───────────── */

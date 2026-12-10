@@ -2850,7 +2850,29 @@ console.log('서버 부스트 (대리 지급)');
   BSS.s1 = 86; await QDB.prepare("DELETE FROM kv WHERE k IN ('bstock:cat') OR k LIKE 'paylock:%'").run();
   r = await click('live:r:stock');
   const sp = textOf(r);
-  expect(sp.includes('1개월 500원') && sp.includes('3개월 800원') && !/서버 부스트 [^\\n]*품절 · 0원/.test(sp) && /원~/.test(sp) && !sp.includes('검색 구매'), '재고 현황 · 부스트 가격 · 선택장식 최저가', sp.slice(0, 900));
+  expect(sp.includes('서버 부스트 1개월 **86개** · 500원') && sp.includes('서버 부스트 3개월 **58개** · 800원') && /원~/.test(sp) && !sp.includes('검색 구매'), '재고 현황 · 부스트 1개월 · 3개월 재고 개수 · 가격 · 선택장식 최저가', sp.slice(0, 900));
+  { // 부스트 입고 알림 (킹콩 재고가 늘면 입고 로그 채널로)
+    const { cronBoostStock } = await import(join(root, 'src/mboost.js'));
+    const { setConfig: sc } = await import(join(root, 'src/store.js'));
+    const E = withDB(env);
+    await sc(E, 'g1', (cf) => { cf.logs = { ...(cf.logs || {}), restock: 'log_restock' }; cf.restockRole = 'role_rs'; });
+    const rsLogs = () => calls.filter((c) => c.path === '/channels/log_restock/messages' && textOf(c.body).includes('서버 부스트'));
+    const n0 = rsLogs().length;
+    await QDB.prepare("DELETE FROM kv WHERE k IN ('bstock:cat', 'bstock:last')").run();
+    await cronBoostStock(E, 'g1');
+    expect(rsLogs().length === n0, '처음엔 기준만 저장 (알림 없음)');
+    BSS.s1 = 80; await QDB.prepare("DELETE FROM kv WHERE k = 'bstock:cat'").run(); await cronBoostStock(E, 'g1');
+    expect(rsLogs().length === n0, '재고가 줄면 알림 없음');
+    BSS.s1 = 100; await QDB.prepare("DELETE FROM kv WHERE k = 'bstock:cat'").run(); await cronBoostStock(E, 'g1');
+    const rl = rsLogs().at(-1);
+    expect(rsLogs().length === n0 + 1 && textOf(rl.body).includes('서버 부스트 1개월') && textOf(rl.body).includes('+20개') && textOf(rl.body).includes('100개') && !textOf(rl.body).includes('3개월') && rl.body.allowed_mentions?.roles?.includes('role_rs'), '1개월 재고 늘면 입고 알림 (+늘어난 개수 · 현재 재고 · 알림 역할)', rl?.body);
+    BSS.s1 = 110; await QDB.prepare("DELETE FROM kv WHERE k = 'bstock:cat'").run(); await cronBoostStock(E, 'g1');
+    expect(rsLogs().length === n0 + 1, '10분 안에 또 늘면 바로 안 보내고 모아요');
+    await QDB.prepare("UPDATE kv SET v = json_set(v, '$.at', 0) WHERE k = 'bstock:last'").run();
+    await QDB.prepare("DELETE FROM kv WHERE k = 'bstock:cat'").run(); await cronBoostStock(E, 'g1');
+    expect(rsLogs().length === n0 + 2 && textOf(rsLogs().at(-1).body).includes('+10개'), '10분 지나면 모아둔 만큼 입고 알림');
+    BSS.s1 = 86; await QDB.prepare("DELETE FROM kv WHERE k IN ('bstock:cat', 'bstock:last')").run();
+  }
   expect(sp.includes('상단배너 30일 **즉시 발급**') && !sp.includes('품절 3'), '재고 현황 · 상단배너는 즉시 발급 (품절 아님)');
 }
 

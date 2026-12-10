@@ -29,11 +29,14 @@ async function stockPanel(env, gid) {
   }
   let boostLine = null;
   if (prods.some((p) => p.boost)) {
-    const { mboostCfg, boostAvailable } = await import('./mboost.js');
+    const { mboostCfg, boostStockInfo } = await import('./mboost.js');
     const mc = mboostCfg(cfg);
-    const parts = [];
-    for (const m of [1, 3]) { const n = await boostAvailable(env, mc, m).catch(() => 0); parts.push(`${m}개월 ${n > 0 ? won(mc.prices[m]) : '~~품절~~'}`); }
-    boostLine = parts.join(' · ');
+    const info = await boostStockInfo(env, mc).catch(() => null);
+    // 1개월 · 3개월 각각 킹콩 재고 개수 (자동 주문이 꺼져 있으면 대리 지급이라 개수 대신 주문 가능)
+    boostLine = [1, 3].filter((m) => info?.[m]?.open).map((m) => {
+      const n = info[m].stock;
+      return `${m}개월 ${n == null ? '**주문 가능**' : n > 0 ? `**${n.toLocaleString('ko-KR')}개**` : '~~품절~~'} · ${won(mc.prices[m])}`;
+    });
   }
   const normal = prods.filter((p) => !p.kk && !p.banner && !p.boost);
   const total = normal.reduce((a, p) => a + (p.auto ? p.realStock || 0 : p.stock), 0);
@@ -41,7 +44,7 @@ async function stockPanel(env, gid) {
   const line = (p) => {
     if (p.kk) return `> ${esc(p.name)} **${kkFrom ? `${won(kkFrom)}~` : '골라서 구매'}**`;
     if (p.banner) return `> ${esc(p.name)} **즉시 발급** · ${won(p.price)}`;
-    if (p.boost) return `> ${esc(p.name)} ${boostLine ? `**${boostLine}**` : ''} · 부스트 1개`;
+    if (p.boost) return boostLine?.length ? boostLine.map((x) => `> ${esc(p.name)} ${x}`).join('\n') : `> ${esc(p.name)} ~~품절~~`;
     if (p.auto) return `> ${esc(p.name)} ${p.realStock > 0 ? `**${p.realStock}개**` : '**주문 즉시 발급**'} · ${won(p.price)}`;
     return `> ${esc(p.name)} ${p.stock > 0 ? `**${p.stock}개**` : '~~품절~~'} · ${won(p.price)}`;
   };
