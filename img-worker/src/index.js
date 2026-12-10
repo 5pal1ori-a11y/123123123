@@ -56,6 +56,23 @@ function svg(d, kind = 'boost') {
 <g font-family="${SLOTS.family || 'Pretendard'}" font-weight="600" letter-spacing="-0.3">${txt}</g></svg>`;
 }
 
+// 구매 로그 (다크 · 큰 글씨): 배경(make-buy.mjs) 위에 상품 · 금액 · 구매자 · 수량 · 경로 · 주문
+function buySvg(d) {
+  b64cache.buy ||= toB64(BG.buy);
+  const t = (s, x, y, z, max, min, fill, extra = '') => { const f = fit(s, z, max, min); return `<text x="${x}" y="${y}" font-size="${f.z}" fill="${fill}"${extra}>${esc(f.t)}</text>`; };
+  const p = fit(d.product, 120, 1040, 64);
+  const py = 345 - Math.round((120 - p.z) * 0.35); // 글자가 작아지면 조금 위로 (금액과 붙지 않게)
+  const price = t(d.total, 80, 435, 72, 1040, 48, '#34d399');
+  const cols = [d.user, d.qty, d.source, d.order].map((v, i) => t(v, 80 + i * 264, 610, 38, 240, 24, '#ffffff')).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+<defs><filter id="gl" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="14"/></filter></defs>
+<image href="data:image/jpeg;base64,${b64cache.buy}" x="0" y="0" width="1200" height="675"/>
+<g font-family="${SLOTS.family || 'Pretendard'}" font-weight="900" letter-spacing="-2">
+<text x="80" y="${py}" font-size="${p.z}" fill="#ffffff">${esc(p.t)}</text>
+<g filter="url(#gl)" opacity=".55">${price}</g>${price}</g>
+<g font-family="${SLOTS.family || 'Pretendard'}" font-weight="900" letter-spacing="-0.6">${cols}</g></svg>`;
+}
+
 /* ───────────── 환영 이미지 ───────────── */
 const WL_BG = { center: WL_CENTER, side: WL_SIDE, card: WL_CARD };
 const imgCache = new Map(); // 장식 그림은 자주 같아서 기억해둬요 (최대 60개)
@@ -320,7 +337,7 @@ export default {
     ready ||= initWasm(wasm);
     await ready;
     const d = await request.json().catch(() => ({}));
-    const r = new Resvg(kind === 'welcome' ? await welcomeSvg(d) : kind === 'review' ? await reviewSvg(d) : kind === 'shop' ? await shopSvg(d) : kind === 'verify' ? await verifySvg(d) : svg(d, kind), { font: { fontBuffers: [new Uint8Array(FONT)], defaultFontFamily: SLOTS.family || 'Pretendard', loadSystemFonts: false }, fitTo: { mode: 'original' } });
+    const r = new Resvg(kind === 'welcome' ? await welcomeSvg(d) : kind === 'review' ? await reviewSvg(d) : kind === 'shop' ? await shopSvg(d) : kind === 'verify' ? await verifySvg(d) : kind === 'buy' ? buySvg(d) : svg(d, kind), { font: { fontBuffers: [new Uint8Array(FONT)], defaultFontFamily: SLOTS.family || 'Pretendard', loadSystemFonts: false }, fitTo: { mode: 'original' } });
     const im = r.render();
     const png = im.asPng();
     im.free(); r.free(); // 메모리에서 바로 지워요
