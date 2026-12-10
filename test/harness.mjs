@@ -248,7 +248,7 @@ async function boostMock(url, init) {
   }
   if (path.startsWith('/stock/orders/')) {
     const o = BSS.orders.find((x) => x.id === path.split('/')[3]);
-    return J({ id: o.id, status: BSS.status, delivered: BSS.status === 'partial' ? 1 : BSS.status === 'delivered' ? o.qty : 0, ...(BSS.noRefund ? { no_refund_reason: BSS.noRefund } : {}), ...(BSS.failReason ? { fail_reason: BSS.failReason } : {}) });
+    return J({ id: o.id, status: BSS.status, delivered: BSS.status === 'partial' ? 1 : BSS.status === 'delivered' ? o.qty : 0, ...(BSS.noRefund ? { no_refund_reason: BSS.noRefund } : {}), ...(BSS.failReason ? { fail_reason: BSS.failReason } : {}), ...(BSS.extra || {}) });
   }
   if (path === '/quote' && method === 'POST') {
     if (BST.mode === 'badinvite') return J({ err: '초대 링크를 확인할 수 없습니다' }, 400);
@@ -2843,15 +2843,36 @@ console.log('서버 부스트 (대리 지급)');
   { const fl = textOf(lastCall((c) => c.path === '/channels/log_admin/messages').body);
     expect(fl.includes('부스트 자동 실패') && fl.includes('서버 부스트 슬롯이 가득 찼어요') && fl.includes('`failed`') && fl.includes('킹콩 주문 `S'), '부스트 자동 실패 → 관리자 로그에 킹콩 사유 · 주문 번호 · 상태', fl.slice(0, 500)); }
   BSS.failReason = null;
-  // 구매자 쪽 사유로 킹콩이 환불 안 함 → 관리자 확인
+  // 킹콩이 환불 안 함 (19금 · 초대 정지 · 가입 신청 서버 등) → 구매자도 환불 없음
   BSS.status = 'processing'; await QDB.prepare("DELETE FROM kv WHERE k LIKE 'paylock:%'").run();
   await submit('mb:m:1:2', { invite: 'discord.gg/myboostsrv' });
   const rb = await QDB.prepare('SELECT * FROM boost_manual ORDER BY order_id DESC').first();
   BSS.status = 'completed'; BSS.noRefund = '서버 부스트 제한'; await cronMBoost(withDB(env));
-  expect((await QDB.prepare('SELECT status FROM boost_manual WHERE order_id = ?').bind(rb.order_id).first()).status === 'review' && textOf(lastCall((c) => c.path === '/channels/log_admin/messages').body).includes('확인 필요'), '킹콩이 환불 안 하는 경우 → 관리자 확인 필요');
+  expect((await QDB.prepare('SELECT status FROM boost_manual WHERE order_id = ?').bind(rb.order_id).first()).status === 'kept' && await balOf(USER.id) === 47500, '킹콩이 환불 안 하면 → 환불 불가로 마감 (잔액 그대로)');
+  { const dm = textOf(lastCall((c) => c.path === `/channels/dm_${USER.id}/messages`).body);
+    const al = textOf(lastCall((c) => c.path === '/channels/log_admin/messages').body);
+    const cd = textOf(lastCall((c) => c.method === 'PATCH' && c.path.startsWith('/channels/boost_orders/messages/')).body);
+    expect(dm.includes('넣지 못했어요') && dm.includes('환불되지 않아요') && dm.includes('서버 부스트 제한'), '구매자 DM · 환불 불가 · 사유', dm.slice(0, 400));
+    expect(al.includes('환불 불가') && al.includes('서버 부스트 제한'), '관리자 로그 · 환불 불가 · 킹콩 사유');
+    expect(cd.includes('실패 · 환불 불가') && cd.includes(`mb:cancel:${rb.order_id}`) && cd.includes('그래도 환불'), '관리자 카드 · 환불 불가 · 그래도 환불 버튼', cd.slice(0, 500)); }
   r = await click(`mb:cancel:${rb.order_id}`, { admin: true });
-  expect(await balOf(USER.id) === 48500, '관리자가 확인 후 환불 가능');
+  expect(await balOf(USER.id) === 48500, '관리자가 원하면 그래도 환불 가능');
+  // 일부만 들어가고 나머지는 킹콩이 환불 안 함 → 못 넣은 것도 환불 없음
+  BSS.status = 'processing'; await QDB.prepare("DELETE FROM kv WHERE k LIKE 'paylock:%'").run();
+  await submit('mb:m:1:2', { invite: 'discord.gg/myboostsrv' });
+  const pb = await QDB.prepare('SELECT * FROM boost_manual ORDER BY order_id DESC').first();
+  BSS.status = 'partial'; await cronMBoost(withDB(env));
+  expect((await QDB.prepare('SELECT status FROM boost_manual WHERE order_id = ?').bind(pb.order_id).first()).status === 'done' && await balOf(USER.id) === 47500 && textOf(lastCall((c) => c.path === `/channels/dm_${USER.id}/messages`).body).includes('1개는 넣지 못했지만'), '일부 실패 · 킹콩 환불 없음 → 1개분도 환불 안 함');
+  await QDB.prepare("UPDATE users SET balance = 48500 WHERE guild_id = 'g1' AND user_id = ?").bind(USER.id).run();
   BSS.noRefund = null;
+  // 킹콩이 환불 금액만 알려주면 그만큼만 (개당 원가 300원 → 300원 환불 = 1개분)
+  BSS.status = 'processing'; await QDB.prepare("DELETE FROM kv WHERE k LIKE 'paylock:%'").run();
+  await submit('mb:m:1:2', { invite: 'discord.gg/myboostsrv' });
+  BSS.status = 'failed'; BSS.extra = { refund_amount: 300 }; await cronMBoost(withDB(env));
+  const qb = await QDB.prepare('SELECT * FROM boost_manual ORDER BY order_id DESC').first();
+  expect(qb.status === 'kept' && await balOf(USER.id) === 48000, '킹콩이 1개분만 환불 → 구매자도 1개분(500원)만 환불', await balOf(USER.id));
+  BSS.extra = null;
+  await QDB.prepare("UPDATE users SET balance = 48500 WHERE guild_id = 'g1' AND user_id = ?").bind(USER.id).run();
   // 킹콩 잔액 부족 → 대리 지급으로
   BSS.mode = '402'; BSS.status = 'processing'; await QDB.prepare("DELETE FROM kv WHERE k LIKE 'paylock:%'").run();
   await submit('mb:m:1:2', { invite: 'discord.gg/myboostsrv' });

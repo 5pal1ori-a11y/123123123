@@ -2129,7 +2129,7 @@ async function boostPay(btn) {
 }
 function boostDone(r, ok) {
   setPanel(ok ? '부스트 완료' : '부스트 실패', `<div class="success"><div class="ring" ${ok ? '' : 'style="background:var(--danger-l);color:var(--danger)"'}>${ic(ok ? 'check' : 'x')}</div>
-    <h2 class="h2">${ok ? '서버 부스트가 완료됐어요' : '부스트에 실패했어요'}</h2><p>${ok ? `주문 번호 <b class="num" style="color:var(--text)">#${r.order.id}</b>` : `결제 금액 <b class="num">${won(r.order.total)}</b>을 잔액으로 돌려드렸어요.`}</p></div>
+    <h2 class="h2">${ok ? '서버 부스트가 완료됐어요' : '부스트에 실패했어요'}</h2><p>${ok ? `주문 번호 <b class="num" style="color:var(--text)">#${r.order.id}</b>` : r.norefund ? '구매 전 안내(19금 · 초대 정지 · 가입 신청 서버 등)대로 공급처에서 환불되지 않아 <b>환불되지 않아요</b>. 자세한 내용은 디스코드 DM을 확인해주세요.' : `결제 금액 <b class="num">${won(r.order.total)}</b>을 잔액으로 돌려드렸어요.`}</p></div>
     ${ok ? `<dl class="receipt"><div class="kv"><dt>부스트</dt><dd>${esc(r.order.product)}</dd></div><div class="kv"><dt>결제 금액</dt><dd class="num">${won(r.order.total)}</dd></div><div class="kv"><dt>남은 잔액</dt><dd class="num">${won(r.balance)}</dd></div></dl>
     <div class="note note-blue" style="margin-top:14px">${ic('info')}<div>서버 설정 → 부스트 상태에서 확인할 수 있어요. 반영까지 잠시 걸릴 수 있어요.</div></div>` : ''}`,
     `<button class="btn btn-secondary btn-lg btn-block" onclick="closeLayer()">닫기</button>`);
@@ -2143,7 +2143,7 @@ function boostPending(r) {
   const id = r.order.id, start = Date.now();
   const tick = async () => {
     if (!$('#layer .panel') || Date.now() - start > 180000) return;
-    try { const s = await api('/api/web/boost/status', { id }); if (s.status === 'completed') return boostDone({ ...r, balance: s.balance }, true); if (s.status === 'failed') return boostDone({ ...r, balance: s.balance }, false); } catch {}
+    try { const s = await api('/api/web/boost/status', { id }); if (s.status === 'completed') return boostDone({ ...r, balance: s.balance }, true); if (s.status === 'failed') return boostDone({ ...r, balance: s.balance }, false); if (s.status === 'norefund') return boostDone({ ...r, balance: s.balance, norefund: true }, false); } catch {}
     setTimeout(tick, 5000);
   };
   setTimeout(tick, 5000);
@@ -2584,13 +2584,14 @@ async function cartPay(btn) {
   }, '결제 중…');
 }
 const rid = (x) => rkey(x).replace(/[^\w-]/g, '_');
-const CART_ST = { delivered: ['지급 완료', 's-green'], completed: ['부스트 완료', 's-green'], pending: ['준비 중', 's-amber'], failed: ['환불됨', 's-red'], changed: ['가격 바뀜', 's-amber'], error: ['결제 안 됨', 's-red'] };
+const CART_ST = { delivered: ['지급 완료', 's-green'], completed: ['부스트 완료', 's-green'], pending: ['준비 중', 's-amber'], failed: ['환불됨', 's-red'], norefund: ['실패 · 환불 불가', 's-red'], changed: ['가격 바뀜', 's-amber'], error: ['결제 안 됨', 's-red'] };
 function cartRow(x, it) {
   const [t, k] = CART_ST[x.status] || CART_ST.error;
   const why = x.boost && x.status === 'pending' ? `${x.server ? `${esc(x.server)} · ` : ''}${x.auto === false ? '담당자가 확인 후 넣어드려요 · 완료되면 DM으로 알려드려요' : '부스트를 넣고 있어요 · 보통 몇 분 안에 끝나요'}`
     : x.boost && x.status === 'completed' ? `${esc(x.invite)} · 서버 설정 → 서버 부스트에서 확인할 수 있어요`
     : x.status === 'pending' ? '준비되면 디스코드 DM과 구매 내역으로 보내드려요'
     : x.status === 'failed' ? `지급하지 못해 ${won(x.order?.total || 0)}을 잔액으로 돌려드렸어요`
+    : x.status === 'norefund' ? '부스트를 넣지 못했지만 공급처에서 환불되지 않아 환불되지 않아요 · 자세한 내용은 DM을 확인해주세요'
     : x.status === 'changed' ? `가격이 ${won(x.price)}으로 바뀌었어요 · 장바구니에 남겨뒀어요`
     : x.status === 'error' ? `${esc(x.error || '결제하지 못했어요')} · 장바구니에 남겨뒀어요`
     : x.banner ? (x.dmOk ? 'DM으로 상단배너 등록 버튼을 보냈어요' : 'DM이 막혀 있어 등록 버튼을 보내지 못했어요 · 디스코드에서 문의해주세요')

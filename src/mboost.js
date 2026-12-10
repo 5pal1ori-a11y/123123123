@@ -15,7 +15,7 @@ export const mboostCfg = (cfg) => ({ ...DEF, ...(cfg.mboost || {}), prices: { ..
 export const mboostOn = (cfg) => mboostCfg(cfg).on;
 const MONTHS = [1, 3];
 const COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 20, 30];
-const ST = { pending: '처리 대기', processing: '자동 처리 중', review: '확인 필요', done: '지급 완료', canceled: '취소 · 환불' };
+const ST = { pending: '처리 대기', processing: '자동 처리 중', review: '확인 필요', done: '지급 완료', canceled: '취소 · 환불', kept: '실패 · 환불 불가' };
 const autoOn = (env, mc) => !!(env.KK_API_KEY && mc.auto);
 // 구매 로그: 원래 구매 로그 채널로 (자판기와 같은 모양)
 async function boostBuyLog(env, cfg, months, user, count, total, oid, source = '디스코드') {
@@ -204,7 +204,7 @@ export const mboostOrder = (env, gid, uid, m, n, invite, opts = {}) => order({ e
 export async function mboostStatusOf(env, oid) {
   const b = await env.DB.prepare('SELECT status FROM boost_manual WHERE order_id = ?').bind(oid).first();
   if (!b) return null;
-  return b.status === 'done' ? 'completed' : b.status === 'canceled' ? 'failed' : 'pending';
+  return b.status === 'done' ? 'completed' : b.status === 'canceled' ? 'failed' : b.status === 'kept' ? 'norefund' : 'pending';
 }
 
 async function order(c, m, n, inviteRaw, opts = {}) {
@@ -245,7 +245,7 @@ async function order(c, m, n, inviteRaw, opts = {}) {
 }
 
 function adminCard(b, user) {
-  const color = b.status === 'done' ? 'mint' : b.status === 'canceled' ? 'red' : b.status === 'processing' ? 'sky' : 'butter';
+  const color = b.status === 'done' ? 'mint' : b.status === 'canceled' || b.status === 'kept' ? 'red' : b.status === 'processing' ? 'sky' : 'butter';
   const manual = b.status === 'pending' || b.status === 'review';
   return container(color,
     section(`${head('spark', `부스트 주문 #${b.order_id} · ${ST[b.status]}`)}\n<@${b.user_id}>`, thumb(avatarUrl(user || { id: b.user_id }))),
@@ -257,6 +257,8 @@ function adminCard(b, user) {
     b.status === 'processing' ? text('-# 킹콩 재고로 자동으로 넣는 중이에요 · 끝나면 이 카드가 바뀌어요') : null,
     manual ? text('-# 킹콩 사이트 → 부스트에서 위 초대 링크로 넣은 뒤 **지급 완료**를 눌러주세요') : null,
     manual ? row(btn(`mb:done:${b.order_id}`, '지급 완료', 'check', { style: 3 }), btn(`mb:cancel:${b.order_id}`, '취소 · 환불', 'cross', { style: 4 })) : null,
+    b.status === 'kept' ? text('-# 킹콩이 환불하지 않아 구매자에게도 환불하지 않았어요 · 그래도 돌려주려면 아래 버튼') : null,
+    b.status === 'kept' ? row(btn(`mb:cancel:${b.order_id}`, '그래도 환불', 'cross', { style: 4 })) : null,
   );
 }
 const loadOrder = async (env, oid) => {
@@ -275,12 +277,17 @@ async function notifyAdmins(env, cfg, oid, reason) {
 
 async function finish(c, oid, status) {
   const { env, gid } = c;
-  const r = await env.DB.prepare("UPDATE boost_manual SET status = ?, done_at = ?, done_by = ? WHERE order_id = ? AND guild_id = ? AND status IN ('pending', 'review')")
-    .bind(status, now(), c.uid, oid, gid).run();
+  const prev = await env.DB.prepare('SELECT status FROM boost_manual WHERE order_id = ? AND guild_id = ?').bind(oid, gid).first();
+  const ok2 = status === 'canceled' ? ['pending', 'review', 'kept'] : ['pending', 'review'];
+  const r = await env.DB.prepare(`UPDATE boost_manual SET status = ?, done_at = ?, done_by = ? WHERE order_id = ? AND guild_id = ? AND status IN (${ok2.map(() => '?').join(', ')})`)
+    .bind(status, now(), c.uid, oid, gid, ...ok2).run();
   if (r.meta.changes !== 1) return reply(fail('이미 처리된 주문이에요'));
   const b = await loadOrder(env, oid);
   const cfg = await getConfig(env, gid);
   if (status === 'canceled') {
+    // 환불 불가로 마감된 주문을 관리자가 돌려줄 때는 이미 일부 환불한 만큼 빼고
+    const done0 = prev?.status === 'kept' ? Number((await env.DB.prepare('SELECT refund FROM order_costs WHERE order_id = ?').bind(oid).first())?.refund || 0) : 0;
+    b.total -= done0;
     await env.DB.batch([
       env.DB.prepare('UPDATE users SET balance = balance + ?, total_spent = MAX(0, total_spent - ?) WHERE guild_id = ? AND user_id = ?').bind(b.total, b.total, gid, b.user_id),
       env.DB.prepare('INSERT OR IGNORE INTO refunds (order_id, guild_id, amount, restocked, created_by, created_at) VALUES (?, ?, ?, 0, ?, ?)').bind(oid, gid, b.total, c.uid, now()),
@@ -480,7 +487,11 @@ export async function cronMBoost(env) {
     const delivered = Number(o.delivered ?? o.done ?? (st === 'delivered' ? rec.n : st === 'failed' ? 0 : NaN));
     // 킹콩이 알려준 실패 사유 (필드 이름이 정해져 있지 않아 흔한 이름을 차례로 · 원문도 같이 남겨요)
     const why = [o.fail_reason, o.failure_reason, o.error_message, o.error, o.reason, o.message, o.note, o.no_refund_reason].find((x) => x && typeof x === 'string') || null;
-    await settle(env, b, rec, st, Number.isFinite(delivered) ? delivered : null, o.no_refund_reason || null, { why, kid: rec.kid, raw: JSON.stringify(o).slice(0, 700) });
+    // 킹콩이 환불해 준 개수 (알려주면 그대로 · 금액만 주면 개당 원가로 나눠서)
+    const rq = Number(o.refunded_quantity ?? o.refund_quantity ?? NaN);
+    const ra = Number(o.refund_amount ?? o.refunded_amount ?? NaN);
+    const refundN = Number.isFinite(rq) ? rq : Number.isFinite(ra) && rec.unit ? Math.round(ra / rec.unit) : null;
+    await settle(env, b, rec, st, Number.isFinite(delivered) ? delivered : null, o.no_refund_reason || null, { why, kid: rec.kid, raw: JSON.stringify(o).slice(0, 700), refundN });
     const now2 = await loadOrder(env, oid);
     if (now2?.status === 'review') await env.DB.prepare('UPDATE kv SET v = ? WHERE k = ?').bind(JSON.stringify({ ...rec, closed: true, status: st }), k).run(); // 관리자 처리 때 원가 기록용으로 남겨요
     else await env.DB.prepare('DELETE FROM kv WHERE k = ?').bind(k).run();
@@ -495,15 +506,15 @@ async function settle(env, b, rec, st, delivered, noRefund, info = {}) {
   const cfg = await getConfig(env, gid);
   const { recordOrderCost } = await import('./profit.js');
   const set = (status, note) => env.DB.prepare("UPDATE boost_manual SET status = ?, done_at = ?, done_by = 'auto' WHERE order_id = ? AND status = 'processing'").bind(status, now(), oid).run();
-  // 구매자 쪽 사유(초대 링크 · 서버 제한)로 못 넣었는데 킹콩은 환불 안 함 → 관리자가 판단
-  if (st === 'completed' && noRefund) {
-    await set('review');
-    await adminLog(env, cfg, null, '⚠️ 부스트 확인 필요', `#${oid} <@${b.user_id}> ${b.months}개월 ${b.count}개 · ${esc(b.server_name)}\n-# 킹콩: ${esc(noRefund)} (킹콩은 환불하지 않아요) · /부스트관리에서 지급 완료 또는 환불을 골라주세요`).catch(() => {});
-    await refreshCard(env, oid, `킹콩: ${noRefund}`);
-    return;
-  }
-  const got = st === 'failed' || st === 'cancelled' || st === 'canceled' ? 0 : delivered ?? (st === 'delivered' || st === 'completed' ? b.count : 0);
-  if (got <= 0) { // 전부 실패 → 전액 환불
+  // 환불은 킹콩이 환불해 준 만큼만: 킹콩이 환불 안 함(no_refund_reason) → 우리도 환불 안 함
+  const got = Math.max(0, Math.min(b.count, st === 'failed' || st === 'cancelled' || st === 'canceled' ? 0 : delivered ?? (st === 'delivered' || st === 'completed' ? b.count : 0)));
+  const miss = b.count - got;
+  const back = noRefund ? 0 : info.refundN != null ? Math.max(0, Math.min(miss, info.refundN)) : miss; // 킹콩이 돌려준 개수
+  const kept = miss - back; // 못 넣었지만 킹콩이 환불 안 한 개수 → 구매자도 환불 없음
+  const refund = back ? (back === b.count ? b.total : Math.floor((b.total / b.count) * back)) : 0;
+  const reason = noRefund || info.why || null;
+  const user = await rest(env, 'GET', `/users/${b.user_id}`).catch(() => ({ id: b.user_id }));
+  if (got <= 0 && !kept) { // 전부 실패 · 킹콩도 전액 환불 → 전액 환불
     await set('canceled');
     await env.DB.batch([
       env.DB.prepare('UPDATE users SET balance = balance + ?, total_spent = MAX(0, total_spent - ?) WHERE guild_id = ? AND user_id = ?').bind(b.total, b.total, gid, b.user_id),
@@ -511,23 +522,34 @@ async function settle(env, b, rec, st, delivered, noRefund, info = {}) {
     ]);
     await takeSource(env, oid);
     await sendDM(env, b.user_id, msg(container('red', text(head('cross', '부스트를 넣지 못했어요', `주문 #${oid} · ${won(b.total)}을 잔액으로 돌려드렸어요`))))).catch(() => {});
-    await boostDetailLog(env, cfg, b, await rest(env, 'GET', `/users/${b.user_id}`).catch(() => ({ id: b.user_id })), 0, '자동 · 실패');
+    await boostDetailLog(env, cfg, b, user, 0, '자동 · 실패');
     await failLog(cfg, '⚠️ 부스트 자동 실패 · 전액 환불', 0);
     await refreshCard(env, oid, info.why ? `킹콩: ${info.why}` : null);
     return;
   }
-  const miss = Math.max(0, b.count - got);
-  const refund = miss ? Math.floor((b.total / b.count) * miss) : 0;
-  await set('done');
-  if (miss) await failLog(cfg, '⚠️ 부스트 일부 실패 · 부분 환불', got);
-  await recordOrderCost(env, gid, oid, Math.round(rec.unit * got), refund).catch(() => {});
   if (refund) await env.DB.prepare('UPDATE users SET balance = balance + ?, total_spent = MAX(0, total_spent - ?) WHERE guild_id = ? AND user_id = ?').bind(refund, refund, gid, b.user_id).run();
+  await recordOrderCost(env, gid, oid, Math.round((rec.unit || 0) * (got + kept)), refund).catch(() => {});
+  const keptNote = kept ? `${kept}개는 넣지 못했지만, 구매 전 안내(19금 · 초대 정지 · 가입 신청 서버 등)대로 공급처에서 환불되지 않아 환불되지 않아요${reason ? ` · 사유: ${reason}` : ''}` : null;
+  if (got <= 0) { // 하나도 못 넣었는데 킹콩이 환불 안 함 → 환불 불가로 마감
+    await set('kept');
+    await takeSource(env, oid);
+    await sendDM(env, b.user_id, msg(container('red', text(head('cross', '부스트를 넣지 못했어요', `주문 #${oid} · ${esc(b.server_name || '')}`)),
+      text(`-# ${esc(keptNote)}${refund ? ` · ${back}개분 ${won(refund)}은 잔액으로 돌려드렸어요` : ''}`),
+      text('-# 궁금한 점은 문의 티켓으로 알려주세요')))).catch(() => {});
+    await boostDetailLog(env, cfg, b, user, 0, '자동 · 실패 (환불 불가)');
+    await failLog(cfg, `⚠️ 부스트 자동 실패 · 환불 불가${refund ? ` (일부 ${won(refund)} 환불)` : ''}`, 0);
+    await refreshCard(env, oid, `킹콩 환불 없음 → 환불 불가${reason ? ` · ${reason}` : ''}`);
+    return;
+  }
+  await set('done');
+  if (miss) await failLog(cfg, `⚠️ 부스트 일부 실패 · ${refund ? `${back}개분 환불` : ''}${refund && kept ? ' · ' : ''}${kept ? `${kept}개 환불 불가` : ''}`, got);
   await sendDM(env, b.user_id, msg(container('mint', text(head('spark', '서버 부스트 완료', `${esc(b.server_name)} · ${b.months}개월 ${got}개`)),
-    refund ? text(`-# ${miss}개는 넣지 못해 ${won(refund)}을 잔액으로 돌려드렸어요`) : text('-# 서버 설정 → 서버 부스트에서 확인할 수 있어요 · 이용해주셔서 감사해요')))).catch(() => {});
-  const user = await rest(env, 'GET', `/users/${b.user_id}`).catch(() => ({ id: b.user_id }));
+    refund ? text(`-# ${back}개는 넣지 못해 ${won(refund)}을 잔액으로 돌려드렸어요`) : null,
+    keptNote ? text(`-# ${esc(keptNote)}`) : null,
+    !miss ? text('-# 서버 설정 → 서버 부스트에서 확인할 수 있어요 · 이용해주셔서 감사해요') : null))).catch(() => {});
   await boostBuyLog(env, cfg, b.months, user, got, b.total - refund, oid, await takeSource(env, oid));
   await boostDetailLog(env, cfg, b, user, got, '자동');
-  await refreshCard(env, oid, miss ? `${miss}개 못 넣음 · ${won(refund)} 환불` : null);
+  await refreshCard(env, oid, miss ? [refund ? `${back}개 못 넣음 · ${won(refund)} 환불` : null, kept ? `${kept}개 킹콩 환불 없음 → 환불 불가` : null].filter(Boolean).join(' · ') : null);
 }
 
 async function refreshCard(env, oid, note) {
