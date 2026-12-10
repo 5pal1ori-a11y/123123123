@@ -16,6 +16,7 @@ import {
   quote, normCode, tierOf, nextTier, tiersOf, isBlacklisted, depositorOf, markRestock,
 } from './perks.js';
 import APP from './web/app.html';
+import LANDING from './web/landing.html';
 
 const COOKIE = 'deco_sess';
 const SESSION_TTL = 7 * 86400;
@@ -915,11 +916,54 @@ async function adminApi(request, env, ctx, path, s) {
   return err('없는 요청이에요', 404);
 }
 
+/* ───────────── 소개 사이트 (로그인 전) ───────────── */
+// 공개 데이터: 장식 종류별 개수 · 시작가 · 인기 장식 · 상품 · 등급 · 최근 후기 (이름은 가려서) · 누적 숫자 · 5분 캐시
+export async function siteLanding(env) {
+  const gid = guildId(env);
+  const hit = await kvGet(env, 'site:landing');
+  if (hit) return JSON.parse(hit);
+  const cfg = await getConfig(env, gid);
+  const hidden = new Set(cfg.hiddenProducts || []);
+  const { shopStats } = await import('./partner.js');
+  const { tiersOf } = await import('./perks.js');
+  const [all, rv, st] = await Promise.all([products(env, gid), allReviews(env, gid, { sort: 'new', limit: 16 }), shopStats(env, gid)]);
+  const prods = all.filter((p) => !hidden.has(p.id));
+  const deco = { counts: null, from: {}, picks: [] };
+  if (prods.some((p) => p.kk)) {
+    try {
+      const { sellPrice, DECO_CATS } = await import('./kk.js');
+      const list = (await decoCatalog(env)).map((i) => ({ ...i, sell: sellPrice(cfg, i.price, i.regular, i.cat) }));
+      deco.counts = Object.fromEntries(DECO_CATS.map((c) => [c, list.filter((i) => i.cat === c).length]));
+      deco.counts.all = list.length;
+      for (const i of list) if (deco.from[i.cat] == null || i.sell < deco.from[i.cat]) deco.from[i.cat] = i.sell;
+      const pick = (c, n) => list.filter((i) => i.cat === c && i.img).sort((a, b) => a.order - b.order).slice(0, n);
+      deco.picks = [...pick('deco', 8), ...pick('nameplate', 2), ...pick('profile', 2)].map((i) => ({ sku: i.sku, name: i.name, cat: i.cat, img: i.img, price: i.sell, regular: i.regular && i.regular > i.sell ? i.regular : null }));
+    } catch { /* 공급처 오류면 장식 부분만 빼고 */ }
+  }
+  const { mboostCfg } = await import('./mboost.js');
+  const mc = mboostCfg(cfg);
+  const out = {
+    deco,
+    products: prods.filter((p) => !p.kk).map((p) => ({ name: p.name, price: p.boost ? Math.min(...[1, 3].filter((m) => mc.open[m]).map((m) => mc.prices[m]), Infinity) : p.price, boost: !!p.boost, nitro: !!p.nitro, image: p.image || null, cat: p.cat_name }))
+      .map((p) => (p.price === Infinity ? { ...p, price: null } : p)),
+    tiers: tiersOf(cfg).map((t) => ({ name: t.name, min: t.min, discount: t.discount })),
+    summary: rv.summary,
+    reviews: rv.reviews.filter((r) => r.content).slice(0, 12).map((r) => ({ name: r.name, stars: r.stars, text: String(r.content).slice(0, 200), product: String(r.product || '').replace(`${KK_NAME} · `, ''), at: r.createdAt })),
+    stats: { buyers: st.buyers, orders: st.orders, reviews: st.reviews },
+  };
+  await kvSet(env, 'site:landing', JSON.stringify(out), 300);
+  return out;
+}
+
 /* ───────────── 라우터 ───────────── */
 export async function handleWeb(request, env, ctx) {
   const url = new URL(request.url);
   const p = url.pathname;
   if (!guildId(env)) return null;
+  const html = (body) => new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY' } });
+  if (p === '/about') return html(LANDING);
+  if (p === '/api/site/landing') return json(await siteLanding(env).catch((e) => { console.log('landing', e.message); return { error: true }; }));
+  if (p === '/' && !(await session(request, env))) return html(LANDING); // 로그인 전: 소개 사이트
   if (p === '/' || p === '/admin') {
     return new Response(APP, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY' } });
   }

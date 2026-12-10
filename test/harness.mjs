@@ -2919,6 +2919,21 @@ console.log('가격 변경 (한 번만)');
   expect(await pr(c1.bundle.productId) === 1234, '한 번만 실행 (관리자가 나중에 바꾼 가격 유지)');
 }
 
+// 소개 사이트 (로그인 전)
+{
+  let lw = await webReq('/');
+  let lh = await lw.text();
+  expect(lw.status === 200 && lh.includes('id="flow"') && lh.includes('/api/site/landing') && lh.includes('/auth/login'), '로그인 전 / → 소개 사이트');
+  lh = await (await webReq('/', { sid: 's_user' })).text();
+  expect(!lh.includes('/api/site/landing') && lh.includes('id="userApp"'), '로그인 후 / → 상점 앱');
+  lh = await (await webReq('/about', { sid: 's_user' })).text();
+  expect(lh.includes('/api/site/landing'), '/about 은 로그인해도 소개 사이트');
+  await env.KV?.delete?.('site:landing');
+  const ld = await wj('/api/site/landing');
+  const d = ld.data || {};
+  expect(ld.status === 200 && !d.error && Array.isArray(d.tiers) && d.tiers.length && Array.isArray(d.reviews) && d.stats && typeof d.stats.orders === 'number' && Array.isArray(d.products), '소개 데이터 공개 API (세션 없이)');
+  expect(d.reviews.every((r) => !('userId' in r) && !('user_id' in r)), '소개 후기에 사용자 ID 없음');
+}
 console.log(`\n${step}개 검사 · 문제 ${problems.length}개`);
 problems.forEach((p) => console.log('  ✗', p));
 if (process.env.SNAP) (await import('node:fs')).writeFileSync(process.env.SNAP, JSON.stringify(shots));

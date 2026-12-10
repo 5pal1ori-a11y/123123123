@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A+ DECO · 디스코드 장식을 빠르고 안전하게</title>
+<meta name="description" content="디스코드 프로필 장식 · 이름표 · 프로필 효과 · 니트로 · 서버 부스트. 결제하면 선물 링크로 바로 받아요.">
+<meta property="og:title" content="A+ DECO">
+<meta property="og:description" content="디스코드 장식을 빠르고 안전하게. 결제하면 선물 링크로 바로 받아요.">
+<meta property="og:image" content="/img/shop.jpg">
+<meta name="theme-color" content="#050a1c">
+<link rel="icon" href="/img/logo.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@sun-typeface/suit@2.0.5/fonts/variable/woff2/SUIT-Variable.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --bg:#050a1c;--s1:#0b1430;--s2:#101c40;--s3:#16244e;
+  --line:rgba(150,180,255,.09);--line2:rgba(150,180,255,.16);--line3:rgba(150,180,255,.28);
+  --tx:#eef3ff;--tx2:#a9b7da;--tx3:#7584ab;
+  --b:#2f66ff;--b2:#6b93ff;--b3:#a8c0ff;--bbg:rgba(47,102,255,.14);
+  --gold:#ffc83d;--up:#35d98a;--red:#ff5a6a;
+  --ease:cubic-bezier(.16,1,.3,1);--wrap:1220px;--pad:clamp(20px,4vw,40px);
+  --font:"SUIT Variable",SUIT,"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--tx);font-family:var(--font);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+img{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--b2);outline-offset:3px;border-radius:8px}
+::selection{background:var(--b);color:#fff}
+h1,h2,h3,h4,p,li{word-break:keep-all;overflow-wrap:break-word}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--pad);width:100%}
+.ico{display:inline-grid;place-items:center;flex:none}
+.ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.emo{width:1.15em;height:1.15em;vertical-align:-.2em;color:var(--b2)}
+
+#sky{position:fixed;inset:0;z-index:0;pointer-events:none}
+.aura{position:fixed;inset:-20%;z-index:0;pointer-events:none;
+  background:radial-gradient(40% 35% at 72% 18%,rgba(47,102,255,.24),transparent 70%),radial-gradient(35% 30% at 12% 85%,rgba(107,147,255,.12),transparent 70%)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;padding:0 24px;border-radius:999px;font-size:15.5px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;
+  transition:background .2s,border-color .2s,transform .2s var(--ease),box-shadow .2s}
+.btn:active{transform:scale(.97)}
+.btn svg{width:20px;height:20px}
+.btn-b{background:linear-gradient(180deg,#5583ff,#2f66ff);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 12px 30px -12px rgba(47,102,255,.9)}
+.btn-b:hover{background:linear-gradient(180deg,#6b93ff,#3d70ff)}
+.btn-g{border:1px solid var(--line3);color:var(--tx);background:rgba(255,255,255,.02)}
+.btn-g:hover{background:rgba(255,255,255,.05);border-color:rgba(150,180,255,.4)}
+.btn-sm{height:38px;padding:0 16px;font-size:14px}
+.btn-sm svg{width:17px;height:17px}
+
+.nav{position:fixed;inset:0 0 auto;z-index:50;padding-top:env(safe-area-inset-top,0px);transition:background .4s,backdrop-filter .4s}
+.nav.solid{background:rgba(5,10,28,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--line)}
+.nav-in{height:68px;display:flex;align-items:center;gap:28px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.02em}
+.logo img{width:30px;height:30px;border-radius:8px}
+.links{display:flex;gap:2px}
+.links a{padding:8px 14px;font-size:14px;color:var(--tx2);border-radius:999px;transition:color .2s,background .2s}
+.links a:hover,.links a.on{color:var(--tx);background:rgba(150,180,255,.08)}
+.nav-r{margin-left:auto;display:flex;gap:10px}
+@media (max-width:900px){.links{display:none}}
+
+.deck{position:fixed;inset:0;z-index:1}
+.slide{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .6s cubic-bezier(.25,.46,.45,.94),visibility 0s linear .6s;scrollbar-width:none;display:flex;flex-direction:column;overscroll-behavior:contain}
+.slide::-webkit-scrollbar{display:none}
+.slide.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .6s cubic-bezier(.25,.46,.45,.94),visibility 0s}
+.slide > .wrap{margin:auto;padding-top:100px;padding-bottom:56px}
+[data-rv]{opacity:0;transform:translate3d(0,44px,0) scale(.98);transition:opacity 1.2s cubic-bezier(.25,.46,.45,.94),transform 1.3s var(--ease);transition-delay:calc(var(--i,0)*110ms)}
+.in [data-rv],[data-rv].in{opacity:1;transform:none}
+.dots{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:40;display:flex;flex-direction:column;gap:10px}
+.dots button{width:8px;height:8px;border-radius:99px;background:rgba(169,183,218,.3);transition:height .35s var(--ease),background .3s}
+.dots button.on{height:26px;background:var(--b2)}
+@media (max-width:900px){.dots{display:none}}
+
+.eyebrow{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 8px;border-radius:999px;border:1px solid var(--line2);background:rgba(47,102,255,.06);font-size:13px;color:var(--b3)}
+.eyebrow .ico{width:17px;height:17px;color:var(--b2)}
+.h2{font-size:clamp(32px,3.8vw,52px);font-weight:850;letter-spacing:-.035em;line-height:1.2;margin:16px 0 0}
+.h2 em{font-style:normal;background:linear-gradient(90deg,var(--b3),var(--b2) 60%,#c9d7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{margin:14px 0 0;font-size:17px;color:var(--tx2);max-width:620px}
+.head{margin-bottom:clamp(36px,5vh,60px)}
+.head.c{text-align:center}.head.c .lead{margin-left:auto;margin-right:auto}
+
+/* 디스코드 장식 미리보기 (기본 프로필 + 장식 테두리) */
+.av{position:relative;display:grid;place-items:center;aspect-ratio:1/1}
+.av .face{position:absolute;width:78%;height:78%;border-radius:50%;object-fit:cover;background:#5865f2}
+.av .fr{position:relative;width:100%;height:100%;object-fit:contain}
+
+/* ============ 히어로 ============ */
+#hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center;max-width:1320px}
+.hero h1{font-size:clamp(40px,5vw,72px);line-height:1.12;font-weight:900;letter-spacing:-.045em;margin:22px 0 0}
+.hero h1 .bl{background:linear-gradient(100deg,#c2d3ff,#6b93ff 45%,#2f66ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:22px 0 0;font-size:18px;color:var(--tx2);max-width:520px}
+.cta{display:flex;gap:12px;margin-top:36px;flex-wrap:wrap}
+.chips{display:flex;gap:8px;margin-top:34px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 13px 0 10px;border-radius:12px;background:rgba(11,20,48,.8);border:1px solid var(--line);font-size:13.5px;color:var(--tx2)}
+.chip b{color:var(--tx);font-weight:650}
+.chip .ico{width:18px;height:18px;color:var(--b2)}
+
+.stage{position:relative;height:600px;perspective:1600px}
+.rig{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateY(-14deg) rotateX(8deg);transition:transform .9s var(--ease);cursor:grab;touch-action:none}
+.rig.drag{transition:none;cursor:grabbing}
+.glow{position:absolute;left:50%;top:50%;width:90%;height:80%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(47,102,255,.38),rgba(47,102,255,.08) 55%,transparent 75%);filter:blur(10px);pointer-events:none}
+.card3{position:absolute;border-radius:18px;border:1px solid transparent;
+  background:linear-gradient(180deg,#18234a,#0f1838) padding-box,linear-gradient(150deg,rgba(200,215,255,.35),rgba(150,180,255,.06) 40%,rgba(47,102,255,.45)) border-box;
+  box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 50px 90px -30px rgba(0,0,0,.95),0 18px 36px -14px rgba(0,0,0,.8);
+  opacity:0;transition:opacity .9s var(--ease),transform 1.2s var(--ease)}
+.on .card3,html.flat .card3{opacity:1}
+.dmsg{display:grid;grid-template-columns:38px 1fr;gap:12px;padding:18px 20px}
+.dav{width:38px;height:38px;border-radius:50%;background:#0a0f20;overflow:hidden;box-shadow:0 0 0 1px var(--line2)}
+.dav img{width:100%;height:100%}
+.dmh{display:flex;align-items:center;gap:7px;font-size:14px}
+.dmh b{font-weight:700}
+.dmh i{font-style:normal;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;background:#5865f2;color:#fff}
+.dmh time{font-size:11.5px;color:var(--tx3)}
+.v2{margin-top:8px;border-radius:10px;background:#0d1530;border:1px solid var(--line);padding:14px 16px;position:relative;overflow:hidden}
+.v2::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--b)}
+.v2 h4{margin:0;font-size:16px;font-weight:750;display:flex;align-items:center;gap:6px}
+.v2 hr{border:0;height:1px;background:var(--line2);margin:10px 0}
+.v2 p{margin:0;font-size:13px;color:var(--tx2);line-height:1.55}
+.ban{height:118px;border-radius:8px;margin-top:2px;background:#1d3ad6 url(/img/shop.jpg) center/cover}
+.dbtns{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.dbtns span{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px;border-radius:7px;background:#253157;font-size:12.5px;font-weight:650;transition:transform .15s,background .15s}
+.dbtns span .ico{width:15px;height:15px;color:var(--b3)}
+.dbtns span.pri{background:#2f66ff}.dbtns span.pri .ico{color:#fff}
+.dbtns span.ok{background:#248046}.dbtns span.ok .ico{color:#fff}
+.dbtns span.press{transform:scale(.93);background:#34406b}
+.c-panel{left:20px;top:30px;width:430px;transform:translateZ(0) translateY(40px)}
+.on .c-panel{transform:translateZ(0)}
+.c-buy{right:0;top:270px;width:320px;transform:translateZ(70px) translateY(40px);transition-delay:.25s}
+.on .c-buy{transform:translateZ(70px)}
+.c-dm{left:80px;bottom:10px;width:330px;padding:16px 18px;display:flex;gap:14px;align-items:center;transform:translateZ(110px) translateY(40px);transition-delay:.5s}
+.on .c-dm{transform:translateZ(110px)}
+.c-dm .ico{width:44px;height:44px;padding:10px;border-radius:50%;background:rgba(53,217,138,.14);color:var(--up)}
+.c-dm b{display:block;font-size:17px}
+.c-dm small{color:var(--tx2);font-size:13px}
+.buy{padding:18px 20px}
+.buy .t{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:750}
+.buy .t .ico{width:20px;height:20px;color:var(--up)}
+.buy .it{display:flex;align-items:center;gap:14px;margin-top:14px}
+.buy .it .av{width:66px}
+.buy .it b{display:block;font-size:15px;font-weight:700;line-height:1.3}
+.buy .it small{font-size:12.5px;color:var(--tx3)}
+.buy .row{display:flex;justify-content:space-between;font-size:13px;color:var(--tx2);padding:7px 0;border-bottom:1px dashed var(--line2)}
+.buy .row b{color:var(--tx);font-weight:650}
+.buy .tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px}
+.buy .tot span{font-size:12.5px;color:var(--tx3)}
+.buy .tot strong{font-size:26px;font-weight:850;letter-spacing:-.03em}
+.buy .tot s{font-size:13px;color:var(--tx3);margin-right:6px}
+@media (max-width:1000px){#hero .wrap{grid-template-columns:1fr}.stage{height:540px;margin-top:10px}.hero{text-align:center}.hero p{margin-left:auto;margin-right:auto}.cta,.chips{justify-content:center}}
+@media (max-width:560px){.stage{height:480px}html.flat #hero > .wrap{min-height:0}.rig{transform:scale(.72) rotateY(-12deg) rotateX(8deg);transform-origin:50% 0}.c-panel{left:-40px;top:0}.c-buy{right:-50px;top:300px}.c-dm{left:-24px;bottom:auto;top:560px}}
+
+/* ============ 구매 방법 ============ */
+.flow{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(30px,5vw,80px);align-items:center}
+.steps{display:flex;flex-direction:column}
+.step{position:relative;display:grid;grid-template-columns:52px 1fr;gap:2px 16px;padding:18px 0;border-top:1px solid var(--line);text-align:left;color:var(--tx3);transition:color .4s}
+.step:last-child{border-bottom:1px solid var(--line)}
+.step .ic{grid-row:span 2;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--s1);border:1px solid var(--line);transition:background .4s,border-color .4s,color .4s;color:var(--tx3)}
+.step .ic .ico{width:26px;height:26px}
+.step h3{margin:2px 0 0;font-size:21px;font-weight:800;letter-spacing:-.025em}
+.step p{margin:2px 0 0;font-size:14.5px}
+.step.on{color:var(--tx)}
+.step.on .ic{background:var(--bbg);border-color:rgba(107,147,255,.45);color:var(--b2)}
+.step.on p{color:var(--tx2)}
+.step::after{content:"";position:absolute;left:0;bottom:-1px;height:1px;width:0;background:var(--b2)}
+.step.on.run::after{animation:bar 3.2s linear forwards}
+@keyframes bar{to{width:100%}}
+.dc{border-radius:20px;background:#0a1128;border:1px solid var(--line2);overflow:hidden;box-shadow:0 60px 120px -40px rgba(0,0,0,.9)}
+.dc-top{height:46px;display:flex;align-items:center;gap:9px;padding:0 18px;border-bottom:1px solid var(--line);font-size:14px;color:var(--tx2)}
+.dc-top b{color:var(--tx);font-weight:650}
+.dc-body{position:relative;height:440px}
+.scene{position:absolute;inset:0;opacity:0;transform:translateY(10px);transition:opacity .35s var(--ease),transform .35s var(--ease);pointer-events:none}
+.scene.on{opacity:1;transform:none}
+.modal{position:absolute;right:22px;bottom:22px;width:min(300px,80%);border-radius:14px;background:#121b3a;border:1px solid var(--line2);padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.modal h4{margin:0 0 12px;font-size:16px}
+.fld{margin-bottom:10px}.fld label{display:block;font-size:11.5px;color:var(--tx2);margin-bottom:5px}
+.fld div{min-height:38px;border-radius:8px;background:#091026;border:1px solid var(--line);display:flex;align-items:center;padding:0 12px;font-size:13.5px}
+.fld div.f{border-color:var(--b);box-shadow:0 0 0 3px var(--bbg)}
+.caret{width:1px;height:15px;background:var(--tx);margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.mbtn{height:38px;border-radius:8px;background:#2f66ff;display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:650}
+.sel{margin-top:10px;border-radius:8px;background:#091026;border:1px solid var(--line);overflow:hidden}
+.sel div{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:13px;border-top:1px solid var(--line)}
+.sel div:first-child{border-top:0}
+.sel div.on{background:rgba(47,102,255,.14)}
+.sel .av{width:34px}
+.sel b{font-weight:650}.sel small{margin-left:auto;color:var(--tx2)}
+.gift{margin-top:10px;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;background:#091026;border:1px solid var(--line);font-size:13px}
+.gift .ico{width:22px;height:22px;color:var(--b2)}
+.gift code{font-family:ui-monospace,Menlo,monospace;color:#8fb0ff}
+@media (max-width:900px){.flow{grid-template-columns:1fr}.dc-body{height:400px}.flow-view{order:-1}}
+
+/* ============ 상품 ============ */
+.svc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.sv{position:relative;display:flex;flex-direction:column;padding:20px 20px 18px;border-radius:18px;background:linear-gradient(180deg,rgba(16,28,64,.9),rgba(11,20,48,.9));border:1px solid var(--line);overflow:hidden;transition:border-color .3s,transform .4s var(--ease)}
+.sv:hover{border-color:rgba(107,147,255,.4);transform:translateY(-4px)}
+.sv::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:radial-gradient(closest-side,rgba(47,102,255,.25),transparent);opacity:0;transition:opacity .4s}
+.sv:hover::after{opacity:1}
+.sv .pic{width:64px;height:64px;display:grid;place-items:center}
+.sv .pic img.cv{width:64px;height:64px;border-radius:12px;object-fit:cover}
+.sv .pic .ico{width:56px;height:56px;padding:13px;border-radius:14px;background:var(--bbg);color:var(--b2)}
+.sv h3{margin:14px 0 0;font-size:18px;font-weight:800;letter-spacing:-.02em}
+.sv p{margin:6px 0 0;font-size:13.5px;color:var(--tx3);flex:1}
+.sv .pr{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--tx2)}
+.sv .pr b{color:var(--tx);font-weight:750}
+@media (max-width:1000px){.svc{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.svc{grid-template-columns:1fr 1fr;gap:10px}.sv{padding:16px}.sv h3{font-size:16px}}
+
+/* ============ 인기 장식 ============ */
+.picks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.pk{display:flex;flex-direction:column;align-items:center;padding:20px 14px 16px;border-radius:18px;background:rgba(11,20,48,.88);border:1px solid var(--line);text-align:center;transition:transform .4s var(--ease),border-color .3s}
+.pk:hover{transform:translateY(-4px);border-color:var(--line3)}
+.pk .av{width:84%}
+.pk .cv{width:100%;aspect-ratio:1/1;border-radius:12px;object-fit:cover;background:var(--s2)}
+.pk b{margin-top:12px;font-size:14px;font-weight:700;line-height:1.35;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk .p{margin-top:4px;font-size:15px;font-weight:850;letter-spacing:-.02em}
+.pk .p em{font-style:normal;color:var(--red);margin-right:5px}
+.pk .p s{display:block;font-size:11.5px;font-weight:500;color:var(--tx3)}
+.pk-more{display:flex;justify-content:center;margin-top:30px}
+@media (max-width:1000px){.picks{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:560px){.picks{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pk{padding:14px 8px 12px;border-radius:14px}.pk b{font-size:12.5px}.pk .p{font-size:13.5px}}
+
+/* ============ 등급 ============ */
+.tiers{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:12px;align-items:end}
+.tier{position:relative;border-radius:18px;padding:22px 18px 20px;background:linear-gradient(180deg,rgba(16,28,64,.92),rgba(9,15,36,.92));border:1px solid var(--line);text-align:center;transition:transform .4s var(--ease),border-color .3s}
+.tier:hover{transform:translateY(-6px);border-color:var(--line3)}
+.tier .ico{width:52px;height:52px;padding:12px;border-radius:50%;margin:0 auto;background:var(--bbg);color:var(--b2)}
+.tier h3{margin:12px 0 0;font-size:19px;font-weight:850;letter-spacing:-.02em}
+.tier .need{font-size:12.5px;color:var(--tx3);margin-top:2px}
+.tier .off{margin-top:14px;font-size:30px;font-weight:900;letter-spacing:-.03em}
+.tier .off small{font-size:13px;font-weight:650;color:var(--tx2);margin-left:3px}
+.tier .bar{height:5px;border-radius:9px;background:rgba(150,180,255,.1);margin-top:14px;overflow:hidden}
+.tier .bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--b),var(--b3));transition:width 1.4s var(--ease) .4s}
+.in .tier .bar i{width:var(--w)}
+.tier.top{border-color:rgba(255,200,61,.45);box-shadow:0 0 0 1px rgba(255,200,61,.15),0 30px 60px -30px rgba(255,200,61,.35)}
+.tier.top .off{color:var(--gold)}.tier.top .ico{background:rgba(255,200,61,.14);color:var(--gold)}
+.tnote{margin-top:22px;text-align:center;font-size:14px;color:var(--tx3)}
+@media (max-width:1000px){.tiers{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.tiers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ============ 안심 ============ */
+.safe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.sf{display:grid;grid-template-columns:56px 1fr;gap:4px 18px;padding:24px;border-radius:18px;background:rgba(11,20,48,.88);border:1px solid var(--line)}
+.sf .ico{grid-row:span 2;width:56px;height:56px;padding:14px;border-radius:16px;background:var(--bbg);color:var(--b2)}
+.sf h3{margin:2px 0 0;font-size:19px;font-weight:800;letter-spacing:-.02em}
+.sf p{margin:0;font-size:14.5px;color:var(--tx2)}
+@media (max-width:800px){.safe{grid-template-columns:1fr}}
+
+/* ============ 후기 ============ */
+.stat{display:flex;justify-content:center;gap:clamp(24px,6vw,80px);margin-bottom:40px;flex-wrap:wrap}
+.stat div{text-align:center}
+.stat b{display:block;font-size:clamp(30px,3.4vw,44px);font-weight:900;letter-spacing:-.04em}
+.stat span{font-size:13px;color:var(--tx3)}
+.rail{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.track{display:flex;gap:16px;width:max-content;animation:mv var(--d,60s) linear infinite}
+.rail:hover .track{animation-play-state:paused}
+@keyframes mv{to{transform:translateX(-50%)}}
+.rv{width:320px;flex-shrink:0;padding:20px;border-radius:16px;background:rgba(11,20,48,.92);border:1px solid var(--line)}
+.rv-u{display:flex;align-items:center;gap:10px}
+.rv-av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:linear-gradient(180deg,#22305a,#131c3a);border:1px solid var(--line2)}
+.rv-u b{display:block;font-size:14.5px}.rv-u small{font-size:12px;color:var(--tx3)}
+.rv .st{margin-left:auto;color:var(--gold);font-size:14px;letter-spacing:1px}
+.rv p{margin:12px 0 0;font-size:14px;color:var(--tx2);line-height:1.65;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.rv .ct{display:inline-block;margin-top:12px;font-size:11.5px;color:var(--b3);background:var(--bbg);padding:2px 8px;border-radius:6px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:22px 24px;border-radius:18px;background:rgba(11,20,48,.9);border:1px solid var(--line)}
+.empty .ico{width:46px;height:46px;padding:11px;border-radius:50%;background:rgba(255,200,61,.12);color:var(--gold)}
+.empty b{display:block;font-size:16px}.empty small{font-size:13px;color:var(--tx3)}
+.empty .btn{margin-left:auto}
+@media (max-width:700px){.empty{flex-wrap:wrap}.empty .btn{margin-left:0}}
+
+/* ============ FAQ + 푸터 ============ */
+.faq{max-width:820px;margin:0 auto}
+.q{border-bottom:1px solid var(--line)}
+.q button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 4px;text-align:left;font-size:17px;font-weight:700;letter-spacing:-.015em}
+.q button i{width:28px;height:28px;flex-shrink:0;border-radius:50%;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;transition:transform .4s var(--ease),background .3s}
+.q button i::before{content:"+";font-style:normal;font-size:18px;color:var(--tx2)}
+.q.open button i{transform:rotate(45deg);background:var(--bbg)}
+.q .a{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease)}
+.q.open .a{grid-template-rows:1fr}
+.q .a > div{overflow:hidden}
+.q .a p{margin:0;padding:0 4px 20px;font-size:15px;color:var(--tx2);line-height:1.75}
+.end{text-align:center;margin-top:clamp(40px,7vh,80px)}
+.end h2{margin:0;font-size:clamp(28px,3.4vw,46px);font-weight:900;letter-spacing:-.035em}
+.end .cta{justify-content:center}
+.end small{display:block;margin-top:14px;font-size:12.5px;color:var(--tx3)}
+.end small a{text-decoration:underline;text-underline-offset:2px}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:clamp(40px,7vh,70px);padding-top:18px;border-top:1px solid var(--line);font-size:12.5px;color:var(--tx3)}
+.foot nav{display:flex;gap:16px}
+.foot a:hover{color:var(--tx)}
+
+html.flat body{overflow:auto}
+html.flat .deck{position:static}
+html.flat .slide{position:relative;inset:auto;opacity:1;visibility:visible;pointer-events:auto;overflow:visible;min-height:auto}
+html.flat .slide > .wrap{padding-top:90px;padding-bottom:40px}
+html.flat #hero > .wrap{min-height:100svh}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}[data-rv]{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="aura" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="#hero"><img src="/img/logo.png" alt="">A+ DECO</a>
+    <nav class="links" id="links">
+      <a href="#flow">구매 방법</a><a href="#items">판매 상품</a><a href="#picks">인기 장식</a><a href="#grades">등급 혜택</a><a href="#reviews">후기</a>
+    </nav>
+    <div class="nav-r"><a class="btn btn-b btn-sm" href="/auth/login" data-login><i class="ico" data-ic="discord"></i>로그인</a></div>
+  </div>
+</header>
+
+<div class="deck" id="deck">
+  <!-- 히어로 -->
+  <section class="slide hero" id="hero">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow" data-rv><i class="ico" data-ic="sparkle"></i>디스코드 장식을 빠르고 안전하게</span>
+        <h1 data-rv style="--i:1">내 프로필을<br><span class="bl">더 특별하게</span></h1>
+        <p data-rv style="--i:2">아바타 장식, 이름표, 프로필 효과부터 니트로와 서버 부스트까지. 결제하면 선물 링크로 바로 받아요.</p>
+        <div class="cta" data-rv style="--i:3"><a class="btn btn-b" href="/auth/login" data-login><i class="ico" data-ic="discord"></i>Discord로 시작하기</a><a class="btn btn-g" href="#picks">인기 장식 보기</a></div>
+        <div class="chips" data-rv style="--i:4">
+          <span class="chip"><i class="ico" data-ic="zap"></i><b>자동 지급</b> 결제하면 바로</span>
+          <span class="chip"><i class="ico" data-ic="bank"></i><b>자동 충전</b> 입금하면 끝</span>
+          <span class="chip"><i class="ico" data-ic="gift"></i><b>선물 링크</b> DM으로 받아요</span>
+        </div>
+      </div>
+      <div class="stage" aria-hidden="true">
+        <div class="glow"></div>
+        <div class="rig" id="rig">
+          <div class="card3 c-panel"><div class="dmsg"><span class="dav"><img src="/img/logo.png" alt=""></span><div>
+            <div class="dmh"><b>A+ DECO</b><i>앱</i><time>오늘 오후 9:41</time></div>
+            <div class="v2"><div class="ban"></div>
+              <hr><h4><i class="ico emo" data-ic="store"></i>A+ DECO 자판기</h4>
+              <p>충전하고 원하는 장식을 골라 바로 받아요.<br>궁금한 점은 언제든 문의 티켓으로 알려주세요.</p>
+              <div class="dbtns"><span id="pressMe" class="pri"><i class="ico" data-ic="search"></i>선택 장식</span><span><i class="ico" data-ic="box"></i>랜덤 장식</span><span><i class="ico" data-ic="wallet"></i>충전</span><span><i class="ico" data-ic="user"></i>내 정보</span></div>
+            </div></div></div></div>
+          <div class="card3 c-buy buy">
+            <div class="t"><i class="ico" data-ic="check"></i>구매가 완료됐어요</div>
+            <div class="it"><span class="av" id="heroAv"><img class="face" src="/img/logo.png" alt=""></span><div><b id="heroName">장식</b><small id="heroKind">아바타 장식</small></div></div>
+            <div style="margin-top:12px"><div class="row"><span>상품 금액</span><b id="heroPrice">—</b></div><div class="row"><span>지급</span><b>선물 링크 · DM</b></div></div>
+            <div class="tot"><span id="heroOff">결제 금액</span><div><s id="heroReg"></s><strong id="heroTot">—</strong></div></div>
+          </div>
+          <div class="card3 c-dm"><i class="ico" data-ic="gift"></i><div><b>선물 링크가 도착했어요!</b><small>수락하면 내 프로필에 바로 적용돼요</small></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 구매 방법 -->
+  <section class="slide" id="flow">
+    <div class="wrap">
+      <div class="head"><span class="eyebrow" data-rv><i class="ico" data-ic="receipt"></i>구매 방법</span>
+        <h2 class="h2" data-rv style="--i:1">버튼 몇 번이면 <em>내 프로필에 적용돼요</em></h2></div>
+      <div class="flow">
+        <div class="steps" id="steps" role="tablist">
+          <button class="step on" data-s="0" role="tab"><span class="ic"><i class="ico" data-ic="wallet"></i></span><h3>충전</h3><p>입금자명과 금액을 적고 입금하면 자동으로 충전돼요</p></button>
+          <button class="step" data-s="1" role="tab"><span class="ic"><i class="ico" data-ic="search"></i></span><h3>장식 고르기</h3><p>이름으로 검색하거나 종류별로 둘러보고 골라요</p></button>
+          <button class="step" data-s="2" role="tab"><span class="ic"><i class="ico" data-ic="card"></i></span><h3>잔액으로 결제</h3><p>금액을 확인하고 버튼 한 번이면 결제가 끝나요</p></button>
+          <button class="step" data-s="3" role="tab"><span class="ic"><i class="ico" data-ic="gift"></i></span><h3>선물 링크로 받기</h3><p>화면과 DM으로 선물 링크가 와요. 수락하면 바로 적용돼요</p></button>
+        </div>
+        <div class="flow-view" data-rv style="--i:2">
+          <div class="dc"><div class="dc-top"><span style="color:var(--tx3)">#</span><b id="chan">자판기</b></div>
+            <div class="dc-body">
+              <div class="scene on" data-scene="0">
+                <div class="dmsg"><span class="dav"><img src="/img/logo.png" alt=""></span><div><div class="dmh"><b>A+ DECO</b><i>앱</i><time>나만 볼 수 있어요</time></div>
+                  <div class="v2" style="max-width:380px"><h4><i class="ico emo" data-ic="bank"></i>충전 계좌를 안내해 드려요</h4><hr><p>신청한 금액과 입금자명 그대로 입금하면<br>입금 알림을 확인해서 자동으로 충전돼요.</p></div></div></div>
+                <div class="modal"><h4>잔액 충전</h4>
+                  <div class="fld"><label>입금자명</label><div>홍길동</div></div>
+                  <div class="fld"><label>충전 금액</label><div class="f">10,000<span class="caret"></span></div></div>
+                  <div class="mbtn">충전 신청하기</div></div>
+              </div>
+              <div class="scene" data-scene="1">
+                <div class="dmsg"><span class="dav"><img src="/img/logo.png" alt=""></span><div><div class="dmh"><b>A+ DECO</b><i>앱</i><time>나만 볼 수 있어요</time></div>
+                  <div class="v2" style="max-width:420px"><h4><i class="ico emo" data-ic="search"></i>"<span id="schQ">눈</span>" 검색 결과예요</h4><hr>
+                    <div class="sel" id="schList"></div>
+                    <div class="dbtns"><span class="pri"><i class="ico" data-ic="check"></i>이 장식으로 할게요</span><span><i class="ico" data-ic="search"></i>다시 검색</span></div></div></div></div>
+              </div>
+              <div class="scene" data-scene="2">
+                <div class="dmsg"><span class="dav"><img src="/img/logo.png" alt=""></span><div><div class="dmh"><b>A+ DECO</b><i>앱</i><time>나만 볼 수 있어요</time></div>
+                  <div class="v2" style="max-width:420px"><h4><i class="ico emo" data-ic="receipt"></i>결제 전에 확인해 주세요</h4><hr>
+                    <div class="buy" style="padding:0"><div class="row"><span>상품</span><b id="payName">장식</b></div><div class="row"><span>상품 금액</span><b id="payPrice">—</b></div><div class="row"><span>결제 후 잔액</span><b id="payLeft">—</b></div>
+                    <div class="tot"><span>결제 금액</span><strong id="payTot" style="font-size:22px">—</strong></div></div>
+                    <div class="dbtns"><span class="ok"><i class="ico" data-ic="check"></i>구매하기</span><span><i class="ico" data-ic="x"></i>취소</span></div></div></div></div>
+              </div>
+              <div class="scene" data-scene="3">
+                <div class="dmsg"><span class="dav"><img src="/img/logo.png" alt=""></span><div><div class="dmh"><b>A+ DECO</b><i>앱</i><time>다이렉트 메시지</time></div>
+                  <div class="v2" style="max-width:420px"><h4><i class="ico emo" data-ic="gift"></i>선물 링크가 도착했어요!</h4><hr>
+                    <p>주문 #2481 · 링크를 열고 수락하면 내 프로필에 바로 적용돼요.</p>
+                    <div class="gift"><i class="ico" data-ic="gift"></i><code>discord.gift/••••••••</code><span style="margin-left:auto;color:var(--tx3)">1회용</span></div>
+                    <div class="dbtns"><span><i class="ico" data-ic="star"></i>후기 쓰기</span><span><i class="ico" data-ic="receipt"></i>구매 내역</span></div></div></div></div>
+              </div>
+            </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 판매 상품 -->
+  <section class="slide" id="items">
+    <div class="wrap">
+      <div class="head"><span class="eyebrow" data-rv><i class="ico" data-ic="store"></i>판매 상품</span>
+        <h2 class="h2" data-rv style="--i:1">원하는 장식 <em>거의 다 있어요</em></h2>
+        <p class="lead" data-rv style="--i:2" id="itemsLead">디스코드 상점에 있는 장식을 정가보다 싸게 살 수 있어요.</p></div>
+      <div class="svc" id="svc"></div>
+    </div>
+  </section>
+
+  <!-- 인기 장식 -->
+  <section class="slide" id="picks">
+    <div class="wrap">
+      <div class="head c"><span class="eyebrow" data-rv><i class="ico" data-ic="sparkle"></i>인기 장식</span>
+        <h2 class="h2" data-rv style="--i:1">지금 <em>많이 고르는 장식</em></h2>
+        <p class="lead" data-rv style="--i:2">가격은 지금 판매가예요. 로그인하면 전체 장식을 검색하고 미리 입혀 볼 수 있어요.</p></div>
+      <div class="picks" id="pickGrid"></div>
+      <div class="pk-more" data-rv style="--i:4"><a class="btn btn-b" href="/auth/login" data-login><i class="ico" data-ic="discord"></i>전체 장식 보러 가기</a></div>
+    </div>
+  </section>
+
+  <!-- 등급 -->
+  <section class="slide" id="grades">
+    <div class="wrap">
+      <div class="head c"><span class="eyebrow" data-rv><i class="ico" data-ic="crown"></i>등급 혜택</span>
+        <h2 class="h2" data-rv style="--i:1">살수록 <em>더 저렴해져요</em></h2>
+        <p class="lead" data-rv style="--i:2">누적 구매 금액에 따라 등급이 자동으로 올라가고, 다음 구매부터 할인이 바로 적용돼요.</p></div>
+      <div class="tiers" id="tiers"></div>
+      <p class="tnote" data-rv style="--i:6">등급 할인은 니트로 · 랜덤 장식 같은 일반 상품에 적용돼요. 선택 장식은 이미 할인된 가격이에요.</p>
+    </div>
+  </section>
+
+  <!-- 안심 -->
+  <section class="slide" id="safe">
+    <div class="wrap">
+      <div class="head"><span class="eyebrow" data-rv><i class="ico" data-ic="shield"></i>안심하고 사세요</span>
+        <h2 class="h2" data-rv style="--i:1">돈과 기록은 <em>투명하게 남겨요</em></h2></div>
+      <div class="safe">
+        <div class="sf" data-rv style="--i:1"><i class="ico" data-ic="bank"></i><h3>입금 자동 확인</h3><p>입금 알림을 읽어 금액과 입금자명이 맞을 때만 충전해요. 맞지 않으면 관리자가 직접 확인해요.</p></div>
+        <div class="sf" data-rv style="--i:2"><i class="ico" data-ic="undo"></i><h3>못 받으면 자동 환불</h3><p>공급처 문제로 장식을 지급하지 못하면 결제한 금액을 잔액으로 바로 돌려드려요.</p></div>
+        <div class="sf" data-rv style="--i:3"><i class="ico" data-ic="receipt"></i><h3>구매 내역 언제든 다시</h3><p>받은 선물 링크와 주문 내역은 웹과 디스코드에서 언제든 다시 볼 수 있어요.</p></div>
+        <div class="sf" data-rv style="--i:4"><i class="ico" data-ic="star"></i><h3>산 사람만 쓰는 후기</h3><p>후기는 구매한 주문마다 한 번만 남길 수 있어요. 아래 후기도 모두 실제 구매자가 남긴 거예요.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 후기 -->
+  <section class="slide" id="reviews">
+    <div class="wrap" style="max-width:none;padding-left:0;padding-right:0">
+      <div class="head c" style="padding:0 var(--pad)"><span class="eyebrow" data-rv><i class="ico" data-ic="heart"></i>구매 후기</span>
+        <h2 class="h2" data-rv style="--i:1">먼저 받아 본 분들의 <em>이야기예요</em></h2></div>
+      <div class="stat" id="stat" data-rv style="--i:2" hidden></div>
+      <div class="rail" id="rail" data-rv style="--i:3" hidden><div class="track" id="track"></div></div>
+      <div style="padding:0 var(--pad)" id="emptyWrap"><div class="empty" data-rv style="--i:3"><i class="ico" data-ic="star"></i>
+        <div><b>후기는 디스코드 후기 채널에도 모여 있어요</b><small>구매한 분만 주문마다 한 번 남길 수 있어요</small></div>
+        <a class="btn btn-g btn-sm" href="/auth/login" data-login>로그인하고 보기</a></div></div>
+    </div>
+  </section>
+
+  <!-- FAQ + 끝 -->
+  <section class="slide" id="faq">
+    <div class="wrap">
+      <div class="head c"><span class="eyebrow" data-rv><i class="ico" data-ic="info"></i>자주 묻는 질문</span></div>
+      <div class="faq" id="faqList" data-rv style="--i:1"></div>
+      <div class="end" data-rv style="--i:2">
+        <h2>내 프로필, 지금 꾸며 볼까요?</h2>
+        <div class="cta"><a class="btn btn-b" href="/auth/login" data-login><i class="ico" data-ic="discord"></i>Discord로 시작하기</a><a class="btn btn-g" href="#picks">인기 장식 다시 보기</a></div>
+        <small>A+ DECO 서버 멤버만 이용할 수 있어요 · 로그인하면 <a href="/terms" target="_blank">이용약관</a>과 <a href="/privacy" target="_blank">개인정보처리방침</a>에 동의하게 돼요</small>
+      </div>
+      <div class="foot">
+        <span>© 2026 A+ DECO</span>
+        <nav><a href="/terms">이용약관</a><a href="/privacy"><b>개인정보처리방침</b></a></nav>
+      </div>
+    </div>
+  </section>
+</div>
+<nav class="dots" id="dots" aria-label="화면 이동"></nav>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const FLAT = innerWidth <= 900 || matchMedia('(pointer: coarse)').matches;
+if (FLAT) document.documentElement.classList.add('flat');
+
+/* ---------- 아이콘 (선 그림) ---------- */
+const P = {
+  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 3v4M17 5h4"/>',
+  zap: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  bank: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
+  gift: '<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8S10.5 3 7.5 4.5 9 8 12 8zM12 8s1.5-5 4.5-3.5S15 8 12 8z"/>',
+  store: '<path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM4 9c0 2 3 2 4 0 1 2 3 2 4 0 1 2 3 2 4 0 1 2 4 2 4 0M10 20v-5h4v5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  box: '<path d="M21 8l-9-5-9 5 9 5zM3 8v8l9 5 9-5V8M12 13v8"/>',
+  wallet: '<path d="M19 7V5a1 1 0 00-1-1H5a2 2 0 000 4h14a1 1 0 011 1v3m0 4v3a1 1 0 01-1 1H5a2 2 0 01-2-2V6"/><path d="M21 12h-4a2 2 0 000 4h4z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  check: '<path d="M20 6L9 17l-5-5"/>',
+  x: '<path d="M18 6L6 18M6 6l12 12"/>',
+  receipt: '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6M9 16h3"/>',
+  card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+  crown: '<path d="M3 7l4 5 5-7 5 7 4-5-2 12H5z"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
+  star: '<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4 6.5 20.3l1-6.2L3 9.7l6.2-.9z"/>',
+  heart: '<path d="M12 20s-8-4.6-8-10.2A4.8 4.8 0 0112 7a4.8 4.8 0 018 2.8C20 15.4 12 20 12 20z"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  nitro: '<path d="M3 8l4.5-4h9L21 8l-9 12z"/><path d="M3 8h18M9 8l3 12 3-12"/>',
+  rocket: '<path d="M12 2c3 2 5 6 5 10l-2 4H9l-2-4c0-4 2-8 5-10z"/><circle cx="12" cy="9" r="2"/><path d="M9 16l-2 5 5-2 5 2-2-5"/>',
+  discord: '<path d="M8.5 7.5C10.8 6.8 13.2 6.8 15.5 7.5M8 17c2.6 1 5.4 1 8 0M7.3 6.2C5.3 7 4 9 3.6 11c-.6 3 .2 5.6 1.4 7 1 .3 2 .6 3 .7l1-1.7M16.7 6.2c2 .8 3.3 2.8 3.7 4.8.6 3-.2 5.6-1.4 7-1 .3-2 .6-3 .7l-1-1.7"/><circle cx="9.3" cy="12.8" r="1.2"/><circle cx="14.7" cy="12.8" r="1.2"/>',
+};
+const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
+const paintIcons = (r = document) => $$('[data-ic]', r).forEach((el) => { if (!el.firstChild) el.innerHTML = ic(el.dataset.ic); });
+paintIcons();
+
+/* ---------- 고정 문구 ---------- */
+const KIND = { deco: '아바타 장식', nameplate: '이름표', profile: '프로필 효과', frame: '프로필 테두리', bundle: '번들' };
+const DESC = { deco: '프로필 사진을 감싸는 움직이는 테두리', nameplate: '멤버 목록에 보이는 이름 배경', profile: '프로필을 열면 흐르는 효과', frame: '프로필 카드를 감싸는 테두리', bundle: '여러 장식을 한 번에 묶어서' };
+const FAQ = [
+  ['장식은 어떻게 받아요?', '결제하면 디스코드 선물 링크를 화면과 DM으로 보내드려요. 링크를 열고 수락하면 내 프로필에 바로 적용돼요. 받은 링크는 구매 내역에서 언제든 다시 볼 수 있어요.'],
+  ['충전은 얼마나 걸려요?', '충전을 신청하고 신청한 금액과 입금자명 그대로 입금하면, 입금 알림을 확인해 자동으로 충전돼요. 이름이나 금액이 다르면 관리자가 확인한 뒤 충전해 드려요.'],
+  ['장식을 못 받으면 어떻게 돼요?', '공급처 문제로 지급하지 못하면 결제한 금액을 잔액으로 자동으로 돌려드려요. 그래도 문제가 있으면 디스코드 문의 티켓으로 알려주세요.'],
+  ['니트로랑 서버 부스트도 있어요?', '네. 니트로는 선물 링크로, 서버 부스트는 기간과 개수를 고르고 내 서버 초대 링크를 넣으면 넣어드려요.'],
+  ['누가 이용할 수 있어요?', 'A+ DECO 디스코드 서버 멤버라면 누구나 Discord로 로그인해서 이용할 수 있어요.'],
+];
+const av = (img) => `<span class="av"><img class="face" src="/img/logo.png" alt=""><img class="fr" src="${esc(img)}" alt="" loading="lazy"></span>`;
+const thumb = (i) => (i.cat === 'deco' ? av(i.img) : `<img class="cv" src="${esc(i.img)}" alt="" loading="lazy">`);
+const off = (p, r) => (r && r > p ? Math.round((1 - p / r) * 100) : 0);
+
+$('#faqList').innerHTML = FAQ.map(([q, a]) => `<div class="q"><button aria-expanded="false">${q}<i></i></button><div class="a"><div><p>${a}</p></div></div></div>`).join('');
+$('#faqList').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const q = b.parentElement, o = !q.classList.contains('open'); q.classList.toggle('open', o); b.setAttribute('aria-expanded', o); });
+
+/* ---------- 실제 데이터 (장식 · 상품 · 등급 · 후기) ---------- */
+const fill = (d) => {
+  const D = d.deco || {}, C = D.counts || {}, F = D.from || {}, picks = D.picks || [];
+  // 히어로 · 구매 방법 장면: 실제 인기 장식으로
+  const h = picks.find((i) => i.cat === 'deco') || picks[0];
+  if (h) {
+    $('#heroAv').innerHTML = av(h.img).replace(/^<span class="av">|<\/span>$/g, '');
+    $('#heroName').textContent = h.name; $('#heroKind').textContent = KIND[h.cat] || '장식';
+    $('#heroPrice').textContent = won(h.price); $('#heroTot').textContent = won(h.price);
+    if (h.regular) { $('#heroReg').textContent = won(h.regular); $('#heroOff').textContent = `정가보다 ${off(h.price, h.regular)}% 싸게`; }
+    $('#payName').textContent = h.name; $('#payPrice').textContent = won(h.price); $('#payTot').textContent = won(h.price); $('#payLeft').textContent = won(10000 - h.price);
+  }
+  const sl = picks.filter((i) => i.cat === 'deco').slice(1, 4);
+  if (sl.length) { $('#schQ').textContent = sl[0].name.split(' ')[0]; $('#schList').innerHTML = sl.map((i, k) => `<div class="${k ? '' : 'on'}">${av(i.img)}<b>${esc(i.name)}</b><small>${won(i.price)}</small></div>`).join(''); }
+
+  // 판매 상품
+  const cards = [];
+  if (C.all) {
+    $('#itemsLead').textContent = `디스코드 상점에 있는 장식 ${C.all.toLocaleString('ko-KR')}종을 정가보다 싸게 살 수 있어요.`;
+    for (const c of ['deco', 'nameplate', 'profile', 'frame', 'bundle']) {
+      if (!C[c]) continue;
+      const p = picks.find((i) => i.cat === c);
+      cards.push({ pic: p ? (c === 'deco' ? av(p.img) : `<img class="cv" src="${esc(p.img)}" alt="">`) : `<i class="ico">${ic('sparkle')}</i>`, name: KIND[c], desc: `${DESC[c]} · ${C[c].toLocaleString('ko-KR')}종`, price: F[c] });
+    }
+  }
+  for (const p of d.products || []) {
+    const icon = p.boost ? 'rocket' : p.nitro || /니트로|nitro/i.test(p.name) ? 'nitro' : /랜덤|번들/.test(p.name) ? 'box' : 'gift';
+    cards.push({ pic: p.image ? `<img class="cv" src="${esc(p.image)}" alt="">` : `<i class="ico">${ic(icon)}</i>`, name: p.name, desc: p.boost ? '기간과 개수를 골라 내 서버에 넣어드려요' : p.cat || '', price: p.price, unit: p.boost ? '1개' : '' });
+  }
+  $('#svc').innerHTML = cards.slice(0, 12).map((c, i) => `<div class="sv" data-rv style="--i:${i % 4}"><div class="pic">${c.pic}</div><h3>${esc(c.name)}</h3><p>${esc(c.desc)}</p>
+    <div class="pr">${c.price != null ? `<b>${won(c.price)}</b>${c.unit ? ` · ${c.unit}` : ''}부터` : '가격은 로그인 후 확인'}</div></div>`).join('');
+
+  // 인기 장식
+  if (picks.length) $('#pickGrid').innerHTML = picks.slice(0, 12).map((i, k) => `<a class="pk" href="/auth/login" data-rv style="--i:${k % 6}">${thumb(i)}<b>${esc(i.name)}</b>
+    <div class="p">${off(i.price, i.regular) ? `<em>${off(i.price, i.regular)}%</em>` : ''}${won(i.price)}${i.regular ? `<s>${won(i.regular)}</s>` : ''}</div></a>`).join('');
+  else $('#picks').remove();
+
+  // 등급
+  const T = (d.tiers || []).filter((t) => t.discount > 0 || t.min > 0);
+  if (T.length) {
+    const max = Math.max(...T.map((t) => t.min)) || 1;
+    $('#tiers').style.setProperty('--n', T.length);
+    $('#tiers').innerHTML = T.map((t, i) => `<div class="tier${i === T.length - 1 ? ' top' : ''}" data-rv style="--i:${i};padding-top:${20 + i * 5}px"><i class="ico">${ic(i === T.length - 1 ? 'crown' : 'star')}</i><h3>${esc(t.name)}</h3>
+      <div class="need">${t.min ? `누적 ${won(t.min)} 이상` : '첫 구매부터'}</div><div class="off">${t.discount}%<small>할인</small></div><div class="bar"><i style="--w:${Math.max(6, (t.min / max) * 100)}%"></i></div></div>`).join('');
+  } else $('#grades').remove();
+
+  // 후기 · 숫자
+  const R = (d.reviews || []).filter((r) => r.text);
+  const S = d.stats || {}, M = d.summary || {};
+  const stat = [S.orders ? [`${S.orders.toLocaleString('ko-KR')}건`, '누적 구매'] : null, S.buyers ? [`${S.buyers.toLocaleString('ko-KR')}명`, '구매한 사람'] : null, M.count ? [`★ ${M.avg.toFixed(1)}`, `평균 별점 (${M.count.toLocaleString('ko-KR')}개)`] : null].filter(Boolean);
+  if (stat.length) { $('#stat').innerHTML = stat.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join(''); $('#stat').hidden = false; }
+  if (R.length) {
+    const card = (r) => `<article class="rv"><div class="rv-u"><span class="rv-av">${esc([...(r.name || '?')][0])}</span><div><b>${esc(r.name)}</b><small>${esc(new Date(r.at * 1000).toLocaleDateString('ko-KR'))}</small></div><span class="st">${'★'.repeat(r.stars || 5)}</span></div><p>${esc(r.text)}</p>${r.product ? `<span class="ct">${esc(r.product)}</span>` : ''}</article>`;
+    const one = R.map(card).join(''); let rep = one; while ((rep.match(/class="rv"/g) || []).length < 8) rep += one;
+    $('#track').innerHTML = rep + rep; $('#track').style.setProperty('--d', `${Math.max(36, R.length * 9)}s`);
+    $('#rail').hidden = false; $('#emptyWrap').hidden = true;
+  }
+};
+
+/* ---------- 한 화면씩 넘기기 ---------- */
+let slides = [], nav = $('#nav'), links = $$('#links a'), dbs = [], cur = -1, locked = false;
+const mark = (n) => {
+  nav.classList.toggle('solid', n > 0);
+  dbs.forEach((b, i) => b.classList.toggle('on', i === n));
+  links.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === `#${slides[n]?.id}`));
+};
+const go = (n, top = true) => {
+  n = Math.max(0, Math.min(slides.length - 1, n));
+  if (n === cur) return;
+  const prev = cur, back = prev > n; cur = n;
+  if (FLAT) { slides[n].scrollIntoView({ behavior: RM ? 'auto' : 'smooth' }); return; }
+  slides.forEach((s, i) => s.classList.toggle('on', i === n));
+  const s = slides[n]; s.scrollTop = back && !top ? s.scrollHeight : 0;
+  setTimeout(() => s.classList.add('in'), RM ? 0 : 160);
+  if (prev >= 0) setTimeout(() => slides[prev]?.classList.remove('in'), 700);
+  locked = true; setTimeout(() => { locked = false; }, 950);
+  mark(n); history.replaceState(null, '', `#${s.id}`);
+};
+const setup = () => {
+  slides = $$('.slide');
+  links = $$('#links a').filter((a) => { const ok = !!document.getElementById(a.getAttribute('href').slice(1)); if (!ok) a.remove(); return ok; });
+  const dots = $('#dots'); dots.innerHTML = slides.map((s, i) => `<button aria-label="${i + 1}번째 화면"></button>`).join('');
+  dbs = $$('button', dots);
+  dbs.forEach((b, i) => b.addEventListener('click', () => go(i)));
+  paintIcons();
+  if (FLAT) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.08, rootMargin: '0px 0px -5% 0px' });
+    $$('[data-rv]').forEach((el) => io.observe(el));
+    const io2 = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); mark(slides.indexOf(e.target)); } }), { threshold: 0.2 });
+    slides.forEach((s) => { s.classList.add('on'); io2.observe(s); });
+    mark(0);
+  }
+  const start = Math.max(0, slides.findIndex((s) => `#${s.id}` === location.hash));
+  if (FLAT) { if (start) slides[start].scrollIntoView(); } else go(start);
+};
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]'); if (!a) return;
+  const i = slides.findIndex((s) => `#${s.id}` === a.getAttribute('href')); if (i < 0) return;
+  e.preventDefault(); if (FLAT) { slides[i].scrollIntoView({ behavior: 'smooth' }); return; } cur === i || go(i);
+});
+$$('[data-login]').forEach((a) => a.addEventListener('click', () => { a.style.opacity = '.6'; }));
+const edge = (s, d) => s.scrollHeight - s.clientHeight <= 2 || (d > 0 ? s.scrollTop + s.clientHeight >= s.scrollHeight - 2 : s.scrollTop <= 2);
+if (FLAT) addEventListener('scroll', () => nav.classList.toggle('solid', scrollY > 40), { passive: true });
+else {
+  let acc = 0, accT = 0;
+  addEventListener('wheel', (e) => {
+    const d = Math.sign(e.deltaY); if (!d || !slides.length) return;
+    const s = slides[cur];
+    if (!locked && !edge(s, d)) { acc = 0; return; }
+    e.preventDefault(); if (locked) return;
+    acc += e.deltaY; clearTimeout(accT); accT = setTimeout(() => { acc = 0; }, 260);
+    if (Math.abs(acc) > 90) { acc = 0; go(cur + d, d > 0); }
+  }, { passive: false });
+  let ty = null;
+  addEventListener('touchstart', (e) => { ty = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchend', (e) => { if (ty == null) return; const dy = ty - e.changedTouches[0].clientY; ty = null; const d = Math.sign(dy); if (Math.abs(dy) > 60 && edge(slides[cur], d) && !locked) go(cur + d, d > 0); }, { passive: true });
+  addEventListener('keydown', (e) => {
+    if (e.target.closest('input,textarea')) return;
+    const k = e.key; let d = 0;
+    if (k === 'ArrowDown' || k === 'PageDown' || k === ' ') d = 1; else if (k === 'ArrowUp' || k === 'PageUp') d = -1;
+    else if (k === 'Home') { go(0); return; } else if (k === 'End') { go(slides.length - 1); return; }
+    if (!d || !edge(slides[cur], d)) return; e.preventDefault(); if (!locked) go(cur + d, d > 0);
+  });
+}
+// 데이터를 받은 뒤 화면을 세팅 (빈 섹션은 빼고) · 3초 넘게 걸리면 있는 그대로
+let ready = false;
+const boot = (d) => { if (ready) return; ready = true; try { if (d && !d.error) fill(d); else { $('#picks')?.remove(); $('#grades')?.remove(); } } catch (err) { console.log(err); } setup(); };
+fetch('/api/site/landing').then((r) => (r.ok ? r.json() : null)).then(boot).catch(() => boot(null));
+setTimeout(() => boot(null), 3000);
+
+/* ---------- 히어로 3D: 끌어서 돌리기 + 버튼 눌림 ---------- */
+{
+  const rig = $('#rig'), REST = { y: -14, x: 8 }; let dr = null;
+  const set = (y, x) => { rig.style.transform = `rotateY(${y}deg) rotateX(${x}deg)${innerWidth <= 560 ? ' scale(.72)' : ''}`; };
+  rig.addEventListener('pointerdown', (e) => { dr = { x: e.clientX, y: e.clientY }; rig.classList.add('drag'); rig.setPointerCapture(e.pointerId); });
+  rig.addEventListener('pointermove', (e) => { if (!dr) return; set(REST.y + (e.clientX - dr.x) * 0.15, REST.x - (e.clientY - dr.y) * 0.12); });
+  const end = () => { if (!dr) return; dr = null; rig.classList.remove('drag'); set(REST.y, REST.x); };
+  rig.addEventListener('pointerup', end); rig.addEventListener('pointercancel', end);
+  if (!FLAT && matchMedia('(pointer: fine)').matches) $('#hero').addEventListener('mousemove', (e) => { if (dr) return;
+    set(REST.y + (e.clientX / innerWidth - 0.5) * 8, REST.x - (e.clientY / innerHeight - 0.5) * 6); });
+  const p = $('#pressMe'); setInterval(() => { if (!FLAT && !$('#hero').classList.contains('on')) return; p.classList.add('press'); setTimeout(() => p.classList.remove('press'), 260); }, 3200);
+}
+
+/* ---------- 구매 방법 자동 진행 ---------- */
+{
+  const steps = $$('.step'), scenes = $$('.scene'), CH = ['자판기', '자판기', '자판기', '다이렉트 메시지'];
+  let i = 0, auto = !RM, t = 0;
+  const show = (n) => { i = n; steps.forEach((s, k) => { s.classList.toggle('on', k === n); s.classList.remove('run'); }); scenes.forEach((s, k) => s.classList.toggle('on', k === n)); $('#chan').textContent = CH[n]; };
+  const tick = () => { clearTimeout(t); if (!auto) return; const vis = FLAT || $('#flow').classList.contains('on');
+    if (vis) { void steps[i].offsetWidth; steps[i].classList.add('run'); t = setTimeout(() => { show((i + 1) % steps.length); tick(); }, 3200); } else t = setTimeout(tick, 500); };
+  steps.forEach((s, k) => s.addEventListener('click', () => { auto = false; clearTimeout(t); show(k); }));
+  tick();
+}
+
+/* ---------- 별 배경 ---------- */
+{
+  const cv = $('#sky'), ctx = cv.getContext('2d'); let W, H, st = [], mx = -1e4, my = -1e4;
+  const size = () => { const d = Math.min(2, devicePixelRatio); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+    let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+    st = Array.from({ length: Math.min(170, W * H / 8000 | 0) }, () => ({ x: r() * W, y: r() * H, z: 0.4 + r() * 1.3, p: r() * 6.28, v: 0.4 + r(), ox: 0, oy: 0 })); };
+  addEventListener('resize', size); size();
+  addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; }, { passive: true });
+  const draw = (now) => { requestAnimationFrame(draw); if (document.hidden) return; ctx.clearRect(0, 0, W, H); const t = now / 1000;
+    for (const s of st) { const dx = mx - s.x, dy = my - s.y, d = Math.hypot(dx, dy), f = d < 260 ? (1 - d / 260) * 0.25 : 0;
+      s.ox += (dx * f - s.ox) * 0.08; s.oy += (dy * f - s.oy) * 0.08;
+      ctx.globalAlpha = RM ? 0.5 : 0.2 + 0.6 * (0.5 + 0.5 * Math.sin(t * s.v + s.p)); ctx.fillStyle = s.z > 1.3 ? '#cfdcff' : '#fff';
+      ctx.beginPath(); ctx.arc(s.x + s.ox, s.y + s.oy, s.z / 2 + 0.25, 0, 6.283); ctx.fill(); } };
+  requestAnimationFrame(draw);
+}
+})();
+</script>
+</body>
+</html>
