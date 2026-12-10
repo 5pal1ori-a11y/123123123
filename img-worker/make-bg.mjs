@@ -1,4 +1,5 @@
 // 부스트 로그 배경 만들기 (고정 부분만) + 글자 자리 좌표 뽑기 → assets/bg_*.jpg, assets/slots.json
+// ⚠ 부스트 로그 배경(bg_done/partial/failed)은 이제 make-boost.mjs 가 만들어요 — 이 파일은 slots.json · font.otf 용으로만
 // node img-worker/make-bg.mjs
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, copyFileSync } from 'node:fs';

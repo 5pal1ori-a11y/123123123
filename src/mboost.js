@@ -45,7 +45,7 @@ async function boostDetailLog(env, cfg, b, user, got, how) {
         ok: `${got}개`, fail: `${Math.max(0, b.count - got)}개`, months: `${b.months}개월`, time: took(now() - b.created_at) }) });
       if (!r.ok) throw new Error(`img ${r.status}`);
       const data = new Uint8Array(await r.arrayBuffer());
-      await send(env, ch, msg(container(none ? 'red' : full ? 'blue' : 'butter',
+      await send(env, ch, msg(container(none ? 'red' : full ? 'mint' : 'butter',
         gallery('attachment://boost.png'),
         text(`-# <@${b.user_id}> · 주문 #${b.order_id} · ${how} · ${ts(now())}`),
       ), { parse: [] }), [{ name: 'boost.png', data, type: 'image/png' }]);
