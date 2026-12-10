@@ -1338,16 +1338,26 @@ await worker.scheduled({ scheduledTime: at(11, 59) }, env, ctx); await flush();
 expect(HOOKS['800000000000000001'].posts.length === 0, '오후 9시 전에는 전송 안 함');
 await worker.scheduled({ scheduledTime: at(12, 0) }, env, ctx); await flush();
 const ppost = HOOKS['800000000000000001'].posts[0];
-expect(ppost && ppost.username === 'A+ DECO 파트너' && ppost.embeds[0].description.includes('2,100원') && ppost.allowed_mentions.parse.length === 0, '오후 9시 정각 · 웹후크로 홍보 글 (이름 · 프로필)', ppost);
+expect(ppost && ppost.username === 'A+ DECO 파트너' && ppost.flags === 32768 && !ppost.embeds && textOf(ppost).includes('2,100원') && ppost.allowed_mentions.parse.length === 0, '오후 9시 정각 · 웹후크로 홍보 글 (이름 · 프로필 · 컴포넌트 v2)', ppost);
+expect(lastCall((c) => c.method === 'POST' && c.path.startsWith('/webhooks/800000000000000001/')).path.includes('with_components=true'), '앱 소유가 아닌 웹후크도 컴포넌트 v2 전송 (with_components)');
+{
+  const pbox = ppost.components.find((x) => x.type === 17);
+  const pbtn = pbox.components.find((x) => x.type === 1)?.components[0];
+  expect(textOf(ppost).includes('https://discord.gg/aplus') && pbtn?.style === 5 && pbtn.url === 'https://discord.gg/aplus', '홍보 글 discord.gg 링크 → https 붙임 · 서버 입장하기 버튼', pbtn);
+  expect(pbox.components[0].type === 12 && pbox.components[0].items[0].media.url === 'https://img.test/p.png', '홍보 이미지 → 컨테이너 맨 위 갤러리');
+}
 const pst = await QDB.prepare("SELECT COUNT(*) AS o, COUNT(DISTINCT user_id) AS b FROM orders o WHERE guild_id = 'g1' AND total > 0 AND NOT EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = o.id)").first();
 const rvN = (await QDB.prepare("SELECT COUNT(*) AS n FROM reviews WHERE guild_id = 'g1' AND hidden = 0").first()).n;
-const lastLine = ppost.embeds[0].description.split('\n').at(-1);
+const lastLine = ppost.components.find((x) => x.type === 17).components.filter((x) => x.type === 10).at(-1).content;
 { // 홍보 글의 @everyone · @here → 임베드 밖 본문으로 빼서 실제 핑
   const { promoPayload } = await import(join(root, 'src/partner.js'));
   const pe = promoPayload({ content: '@everyone\n🎉 연말 할인 중!\n@here 지금 확인', hookName: 'A+ DECO 파트너' }, null, null);
-  expect(pe.content === '@everyone @here' && pe.allowed_mentions.parse.includes('everyone') && !/@(everyone|here)/.test(pe.embeds[0].description) && pe.embeds[0].description.startsWith('🎉 연말 할인 중!'), '홍보 글 @everyone · @here → 본문으로 빼서 핑 (임베드 안은 핑이 안 가요)', pe);
+  const peBox = pe.components.find((x) => x.type === 17);
+  expect(pe.components[0].type === 10 && pe.components[0].content === '@everyone @here' && pe.allowed_mentions.parse.includes('everyone') && !/@(everyone|here)/.test(JSON.stringify(peBox)) && peBox.components[0].content.startsWith('🎉 연말 할인 중!'), '홍보 글 @everyone · @here → 컨테이너 밖 첫 줄로 빼서 핑', pe);
   const pn = promoPayload({ content: '그냥 홍보', hookName: 'x' }, null, null);
-  expect(!pn.content && pn.allowed_mentions.parse.length === 0, '핑 없는 홍보 글은 멘션 막음 그대로');
+  expect(pn.components[0].type === 17 && pn.allowed_mentions.parse.length === 0, '핑 없는 홍보 글은 멘션 막음 그대로');
+  const { linkify } = await import(join(root, 'src/partner.js'));
+  expect(linkify('서버 입장 discord.gg/dec0 · https://discord.gg/x · discord.com/invite/y') === '서버 입장 https://discord.gg/dec0 · https://discord.gg/x · https://discord.com/invite/y', 'https 없는 초대 링크만 https 붙임');
 }
 expect(lastLine.includes(`구매자 **${pst.b.toLocaleString('ko-KR')}명**`) && lastLine.includes(`구매 **${pst.o.toLocaleString('ko-KR')}건**`) && lastLine.includes(`후기 **${rvN}개**`), '홍보 글 맨 아래 · 구매자 · 구매 · 후기 수', lastLine);
 await worker.scheduled({ scheduledTime: at(12, 1) }, env, ctx); await flush();
@@ -1357,7 +1367,7 @@ r = await click('pts:send', { admin: true });
 expect(HOOKS['800000000000000001'].posts.length === 2 && textOf(kpatched()).includes('성공 1곳'), '지금 전체 전송');
 await QDB.prepare("INSERT INTO orders (guild_id, user_id, product_id, product_name, qty, total, created_at) VALUES ('g1', '900000000000000555', 1, '테스트', 1, 1000, 0)").run();
 await click('pts:send', { admin: true });
-const pl2 = HOOKS['800000000000000001'].posts.at(-1).embeds[0].description.split('\n').at(-1);
+const pl2 = HOOKS['800000000000000001'].posts.at(-1).components.find((x) => x.type === 17).components.filter((x) => x.type === 10).at(-1).content;
 expect(pl2.includes(`구매 **${(pst.o + 1).toLocaleString('ko-KR')}건**`) && pl2.includes(`구매자 **${(pst.b + 1).toLocaleString('ko-KR')}명**`), '보낼 때마다 숫자 새로 셈 (구매가 늘면 바로 반영)', pl2);
 HOOKS['800000000000000001'].gone = true;
 await click('pts:send', { admin: true });
@@ -1384,7 +1394,7 @@ r = await submit('pts:addhookm', { hook: `https://discord.com/api/webhooks/80000
 expect(textOf(r).includes('관리자만'), '일반 유저 웹후크 추가 차단');
 await click('pts:send', { admin: true });
 const mpost = HOOKS['800000000000000044'].posts.at(-1);
-expect(HOOKS['800000000000000044'].posts.length === 1 && mpost.username === 'A+ DECO 파트너' && mpost.embeds[0].description.includes('2,100원'), '직접 추가한 웹후크도 홍보 전송 대상', mpost);
+expect(HOOKS['800000000000000044'].posts.length === 1 && mpost.username === 'A+ DECO 파트너' && textOf(mpost).includes('2,100원'), '직접 추가한 웹후크도 홍보 전송 대상', mpost);
 const dmN = calls.filter((c) => c.path.startsWith('/channels/dm_')).length;
 HOOKS['800000000000000044'].gone = true;
 await click('pts:send', { admin: true });

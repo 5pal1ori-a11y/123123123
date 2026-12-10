@@ -3,7 +3,7 @@
 // 승인되면 관리자가 /파트너설정에서 이모지 · 서버명 · 웹훅 등록 → 우리 서버에 상단배너와 같은 채널 생성
 // 매일 오후 9시(KST)에 관리자가 정한 홍보 글을 모든 파트너 웹훅으로 전송 (웹훅 이름 · 프로필 변경)
 import {
-  text, sep, section, thumb, gallery, container, row, btn, select, channelSelect, input, modal, reply, update, msg, fail, now, esc, head, rows, ts,
+  text, sep, section, thumb, gallery, container, row, btn, linkBtn, select, channelSelect, input, modal, reply, update, msg, fail, now, esc, head, rows, ts,
 } from './ui.js';
 import { getConfig, setConfig, adminLog, kvGet, kvSet } from './store.js';
 import { isBlacklisted } from './perks.js';
@@ -231,19 +231,38 @@ export async function shopStats(env, gid) {
   const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM reviews WHERE guild_id = ? AND hidden = 0').bind(gid).first();
   return { buyers: o?.buyers || 0, orders: o?.orders || 0, reviews: r?.n || 0 };
 }
-const statsLine = (st) => `\n\n> 🛒 구매자 **${st.buyers.toLocaleString('ko-KR')}명** · 📦 구매 **${st.orders.toLocaleString('ko-KR')}건** · ⭐ 후기 **${st.reviews.toLocaleString('ko-KR')}개**`;
-// 임베드 안의 @everyone · @here 는 알림이 안 가요 → 홍보 글에 있으면 메시지 본문으로 빼서 실제로 핑
+const statsLine = (st) => `🛒 구매자 **${st.buyers.toLocaleString('ko-KR')}명** · 📦 구매 **${st.orders.toLocaleString('ko-KR')}건** · ⭐ 후기 **${st.reviews.toLocaleString('ko-KR')}개**`;
+// 임베드 안의 @everyone · @here 는 알림이 안 가요 → 컨테이너 밖 첫 줄로 빼서 실제로 핑
 const PING = /@(everyone|here)\b/gi;
-export function promoPayload(pc, avatar, st) {
+// discord.gg/xxx 처럼 https 없이 쓴 초대 링크 → https:// 붙여서 눌리게
+const INV = /(^|[^/\w.])((?:discord\.gg|discord\.com\/invite)\/[\w-]+)/gi;
+export const linkify = (s) => String(s || '').replace(INV, '$1https://$2');
+// 컴포넌트 v2: [핑] + 파란 컨테이너 (이미지 · 본문 · 구분선 · 누적 숫자 · 서버 입장 버튼)
+export function promoComponents(pc, st) {
   const raw = String(pc.content || '');
   const pings = [...new Set([...raw.matchAll(PING)].map((m) => `@${m[1].toLowerCase()}`))];
-  const text = pings.length ? raw.replace(PING, '').replace(/[ \t]+\n/g, '\n').replace(/^\s*\n/, '').trim() : raw;
-  const body = `${text}${st && pc.stats !== false ? statsLine(st) : ''}`.trim();
-  const embed = { color: 0x2563EB, description: body.slice(0, 4000) || undefined, image: pc.image ? { url: pc.image } : undefined };
+  const body = linkify(pings.length ? raw.replace(PING, '').replace(/[ \t]+\n/g, '\n').replace(/^\s*\n/, '').trim() : raw.trim());
+  const inv = body.match(/https:\/\/(?:discord\.gg|discord\.com\/invite)\/[\w-]+/i)?.[0];
+  const showStats = st && pc.stats !== false;
+  return {
+    pings,
+    components: [
+      pings.length ? text(pings.join(' ')) : null,
+      container(0x2563EB,
+        pc.image ? gallery(pc.image) : null,
+        body ? text(body.slice(0, 3800)) : null,
+        showStats ? sep() : null,
+        showStats ? text(statsLine(st)) : null,
+        inv ? row(linkBtn(inv, '서버 입장하기')) : null,
+      ),
+    ].filter(Boolean),
+  };
+}
+export function promoPayload(pc, avatar, st) {
+  const { pings, components } = promoComponents(pc, st);
   return {
     username: pc.hookName.slice(0, 80), ...(avatar ? { avatar_url: avatar } : {}),
-    ...(pings.length ? { content: pings.join(' ') } : {}),
-    embeds: [embed], allowed_mentions: { parse: pings.length ? ['everyone'] : [] },
+    flags: 32768, components, allowed_mentions: { parse: pings.length ? ['everyone'] : [] },
   };
 }
 
@@ -258,7 +277,7 @@ export async function postPromos(env, gid) {
   for (const p of results) {
     const h = parseHook(p.webhook);
     try {
-      await rest(env, 'POST', `/webhooks/${h.id}/${h.token}?wait=true`, promoPayload(pc, avatar, st), { auth: false });
+      await rest(env, 'POST', `/webhooks/${h.id}/${h.token}?wait=true&with_components=true`, promoPayload(pc, avatar, st), { auth: false });
       await env.DB.prepare('UPDATE partners SET last_post_at = ?, fails = 0 WHERE id = ?').bind(now(), p.id).run();
       sent++;
     } catch (err) {
@@ -454,12 +473,11 @@ export async function handlePartner(c) {
       const pc = partnerCfg(cfg);
       if (!pc.content && !pc.image) return reply(fail('홍보 글을 먼저 설정해주세요'));
       const av = await hookAvatarUrl(env, gid, pc);
-      return reply(container('blue',
-        av ? section(`**${esc(pc.hookName)}** · 웹후크\n-# 미리보기 · 파트너 서버에 이 이름과 프로필로 올라가요`, thumb(av)) : text(`**${esc(pc.hookName)}** · 웹후크\n-# 미리보기 · 파트너 서버에 이 이름으로 올라가요`),
-        sep(),
-        pc.content || pc.stats !== false ? text(`${pc.content || ''}${pc.stats !== false ? statsLine(await shopStats(env, gid)) : ''}`.trim().slice(0, 3900)) : null,
-        pc.image ? gallery(pc.image) : null,
-      ));
+      const { components } = promoComponents(pc, await shopStats(env, gid));
+      return reply([
+        av ? section(`**${esc(pc.hookName)}** · 웹후크\n-# 미리보기 · 파트너 서버에 이 이름과 프로필로 아래처럼 올라가요`, thumb(av)) : text(`**${esc(pc.hookName)}** · 웹후크\n-# 미리보기 · 파트너 서버에 이 이름으로 아래처럼 올라가요`),
+        ...components,
+      ]);
     }
     if (act === 'send') {
       return c.defer(async () => {
