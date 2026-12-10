@@ -44,7 +44,7 @@ async function markKK(env, gid, list) {
       const ni = await nitroInfo(env).catch(() => ({ stock: 0, max: 0, price: null }));
       const ok = ni.price && ni.price <= nitroCfg(cfg).maxCost;
       const n = ok ? Math.min(ni.stock, ni.max) : 0;
-      p.fixed = true; p.nitro = true;
+      p.fixed = true; p.nitro = true; p.nitroStock = ok ? ni.stock : 0; // 재고 현황 패널에 킹콩 니트로 재고 개수
       if (n > 0) { p.auto = true; p.realStock = p.stock; p.stock = p.realStock + n; } // 0개면 품절로 보여요
       continue;
     }

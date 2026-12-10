@@ -39,12 +39,13 @@ async function stockPanel(env, gid) {
     });
   }
   const normal = prods.filter((p) => !p.kk && !p.banner && !p.boost);
-  const total = normal.reduce((a, p) => a + (p.auto ? p.realStock || 0 : p.stock), 0);
+  const total = normal.reduce((a, p) => a + (p.nitro ? (p.realStock || 0) + (p.nitroStock || 0) : p.auto ? p.realStock || 0 : p.stock), 0);
   const soldOut = normal.filter((p) => !p.auto && p.stock < 1).length;
   const line = (p) => {
     if (p.kk) return `> ${esc(p.name)} **${kkFrom ? `${won(kkFrom)}~` : '골라서 구매'}**`;
     if (p.banner) return `> ${esc(p.name)} **즉시 발급** · ${won(p.price)}`;
     if (p.boost) return boostLine?.length ? boostLine.map((x) => `> ${esc(p.name)} ${x}`).join('\n') : `> ${esc(p.name)} ~~품절~~`;
+    if (p.nitro) { const n = (p.realStock || 0) + (p.nitroStock || 0); return `> ${esc(p.name)} ${n > 0 ? `**${n.toLocaleString('ko-KR')}개**` : '~~품절~~'} · ${won(p.price)}`; }
     if (p.auto) return `> ${esc(p.name)} ${p.realStock > 0 ? `**${p.realStock}개**` : '**주문 즉시 발급**'} · ${won(p.price)}`;
     return `> ${esc(p.name)} ${p.stock > 0 ? `**${p.stock}개**` : '~~품절~~'} · ${won(p.price)}`;
   };
