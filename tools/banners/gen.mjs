@@ -35,28 +35,28 @@ const page = (o) => `<style>${font}*{box-sizing:border-box;margin:0}
 body{width:1280px;height:720px;overflow:hidden;font-family:SUIT;letter-spacing:-.025em;-webkit-font-smoothing:antialiased;color:#0f172a;
   background:radial-gradient(60% 80% at 82% 45%,${o.soft} 0%,transparent 60%),linear-gradient(135deg,#fbfcfe 0%,#f2f5fb 100%)}
 .dots{position:absolute;right:0;top:0;width:700px;height:720px;background-image:radial-gradient(${o.a}33 1.6px,transparent 1.7px);background-size:26px 26px;-webkit-mask-image:radial-gradient(50% 55% at 60% 50%,#000,transparent 75%)}
-.brand{position:absolute;left:100px;top:96px;display:flex;align-items:center;gap:14px;font-size:22px;font-weight:800}
-.brand img{width:44px;height:44px;border-radius:12px;box-shadow:0 6px 16px rgba(47,102,255,.3)}
+.brand{position:absolute;left:100px;top:86px;display:flex;align-items:center;gap:16px;font-size:30px;font-weight:800}
+.brand img{width:56px;height:56px;border-radius:12px;box-shadow:0 6px 16px rgba(47,102,255,.3)}
 .brand i{width:1.5px;height:20px;background:#cbd5e1;margin:0 4px}
-.brand span{font-weight:700;color:${o.a};font-size:18px;letter-spacing:.14em}
-.t{position:absolute;left:100px;top:228px}
-.t h1{font-size:112px;font-weight:900;line-height:1;letter-spacing:-.05em}
+.brand span{font-weight:800;color:${o.a};font-size:24px;letter-spacing:.12em}
+.t{position:absolute;left:100px;top:210px}
+.t h1{font-size:124px;font-weight:900;line-height:1;letter-spacing:-.05em}
 .t h1 em{font-style:normal;color:${o.a};position:relative}
 .t h1 em::after{content:"";position:absolute;left:-4px;right:-4px;bottom:10px;height:28px;background:${o.a}26;border-radius:6px;z-index:-1}
-.t p{margin-top:26px;font-size:30px;font-weight:500;color:#64748b}
-.chips{position:absolute;left:100px;bottom:92px;display:flex;gap:12px}
-.chip{display:flex;align-items:center;gap:9px;height:50px;padding:0 20px 0 14px;border-radius:99px;background:#fff;box-shadow:0 1px 0 #e5e9f2,0 10px 24px -14px rgba(15,23,42,.25);font-size:19px;font-weight:700;color:#334155}
-.chip i{width:26px;height:26px;border-radius:50%;background:${o.a};color:#fff;display:grid;place-items:center}.chip i svg{width:15px;height:15px}
+.t p{margin-top:28px;font-size:38px;font-weight:600;color:#5b6576}
+.chips{position:absolute;left:100px;bottom:80px;display:flex;gap:14px}
+.chip{display:flex;align-items:center;gap:9px;height:64px;padding:0 26px 0 16px;border-radius:99px;background:#fff;box-shadow:0 1px 0 #e5e9f2,0 10px 24px -14px rgba(15,23,42,.25);font-size:26px;font-weight:700;color:#334155}
+.chip i{width:34px;height:34px;border-radius:50%;background:${o.a};color:#fff;display:grid;place-items:center}.chip i svg{width:19px;height:19px}
 .hero{position:absolute;left:820px;top:150px;width:330px;height:330px;border-radius:84px;background:linear-gradient(160deg,#ffffff,#f3f6fc);
   box-shadow:inset 0 2px 0 #fff,0 2px 0 #e6eaf3,0 60px 90px -40px ${o.a}88,0 30px 60px -30px rgba(15,23,42,.25);display:grid;place-items:center;transform:rotate(-5deg)}
 .hero svg{width:190px;height:190px;filter:drop-shadow(0 16px 20px ${o.a}55)}
-.float{position:absolute;display:flex;align-items:center;gap:14px;padding:16px 22px 16px 16px;border-radius:22px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);
+.float{position:absolute;display:flex;align-items:center;gap:14px;padding:18px 28px 18px 18px;border-radius:26px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);
   box-shadow:0 1px 0 #e6eaf3,0 24px 50px -24px rgba(15,23,42,.35)}
-.float .b{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:${o.a}1f;color:${o.a};font-size:22px;font-weight:900}
-.float .b svg{width:24px;height:24px}
-.float small{display:block;font-size:15px;color:#94a3b8;font-weight:600}.float b{font-size:22px;font-weight:850}
-.f1{left:730px;top:470px}.f2{left:1010px;top:96px}
-.url{position:absolute;right:64px;bottom:46px;font-size:17px;font-weight:700;color:#94a3b8;letter-spacing:.02em}
+.float .b{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;background:${o.a}1f;color:${o.a};font-size:28px;font-weight:900}
+.float .b svg{width:30px;height:30px}
+.float small{display:block;font-size:20px;color:#8a94a6;font-weight:700}.float b{font-size:29px;font-weight:850}
+.f1{left:700px;top:480px}.f2{left:960px;top:80px}
+.url{position:absolute;right:60px;bottom:40px;font-size:22px;font-weight:700;color:#94a3b8;letter-spacing:.02em}
 </style>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${o.a2}"/><stop offset="1" stop-color="${o.a}"/></linearGradient></defs></svg>
 <div class="dots"></div>
@@ -83,7 +83,7 @@ const jobs = [
   J('invite', 'pink', 'INVITE', '친구', ' 초대', '친구를 초대하고 보상을 받아요', ['초대 랭킹', '보상 지급'], 'people', ['+', '초대한 친구', '5명'], [chk, '보상', '랜덤 장식']),
   J('products', 'sky', 'PRODUCTS', '상품', ' 목록', '판매 중인 상품을 모아봤어요', ['실시간 가격', '자동 지급'], 'box', [chk, '선택 장식', '2,100원~'], ['N', '니트로', '선물 링크']),
   J('review', 'amber', 'REVIEW', '구매', ' 후기', '구매한 분만 남길 수 있어요', ['구매 인증', '별점'], 'star', ['★', '평균 별점', '4.9'], ['“', '새 후기', '진짜 빨라요!']),
-  J('settings', 'slate', 'SETTINGS', '자판기', ' 설정', '관리자 전용 설정 화면이에요', ['관리자 전용'], 'gear', [chk, '저장 완료', '바로 반영'], ['⚙', '설정 항목', '상품 · 충전 · 로그']),
+  J('settings', 'slate', 'SETTINGS', '자판기', ' 설정', '관리자 전용 설정 화면이에요', ['관리자 전용'], 'gear', [chk, '저장 완료', '바로 반영'], ['⚙', '설정 항목', '상품 · 로그']),
   J('terms', 'slate', 'TERMS', '이용', '약관', '이용 전에 꼭 확인해주세요', ['이용약관', '개인정보처리방침'], 'doc', [chk, '확인', '약관 동의'], ['§', '문서', '2종']),
   J('ticket', 'blue', 'SUPPORT', '문의', '하기', '궁금한 점은 언제든 남겨주세요', ['보통 몇 분 안에 답변'], 'headset', ['?', '문의', '충전이 안 돼요'], [chk, '답변 완료', '확인했어요!']),
   J('ticket_open', 'green', 'TICKET', '문의', ' 접수', '담당자가 곧 답변드려요', ['1:1 상담', '기록 보관'], 'ticket', [chk, '접수 완료', '티켓 생성'], ['…', '담당자', '확인 중']),
@@ -92,7 +92,9 @@ const jobs = [
   J('giveaway', 'pink', 'GIVEAWAY', '추첨', ' 이벤트', '버튼 한 번으로 참여해요', ['자동 추첨', 'DM 안내'], 'gift', ['+', '참여자', '128명'], ['★', '경품', '랜덤 장식']),
   J('suggest', 'violet', 'FEEDBACK', '익명', ' 건의함', '이름 없이 의견을 보내요', ['익명 보장', '답장 DM'], 'mail', ['✉', '새 건의', '이런 상품도 있으면!'], [chk, '답장', 'DM 전송']),
   J('done', 'green', 'THANK YOU', '구매', ' 완료', '이용해주셔서 감사해요', ['선물 링크 DM', '구매 내역 보관'], 'check', [chk, '지급 완료', '선물 링크 도착'], ['★', '후기', '남기러 가기']),
-  J('randombox', 'pink', 'RANDOM BOX', '랜덤', ' 장식', '정가 장식이 랜덤으로 나와요', ['정가 장식', '번들'], 'lucky', ['?', '이번 장식은', '두근두근'], ['★', '등급', '레어']),
+  J('randombox', 'violet', 'RANDOM BOX', '랜덤', '박스', '하루 한 번 무료로 열 수 있어요', ['매일 무료', '당첨 시 DM'], 'lucky', ['?', '오늘의 상자', '열어볼까요?'], ['★', '당첨되면', '랜덤 장식']),
+  J('random_deco', 'pink', 'RANDOM DECO', '랜덤', ' 장식', '정가 장식 중 하나를 랜덤으로', ['정가 장식', '선물 링크'], 'gift', ['?', '이번 장식은', '두근두근'], [chk, '지급', '바로 DM']),
+  J('random_bundle', 'amber', 'RANDOM BUNDLE', '랜덤', ' 번들', '장식과 프로필 효과를 한 번에', ['번들 구성', '선물 링크'], 'box', ['+', '구성', '장식 + 효과'], ['?', '이번 번들은', '두근두근']),
   J('boost_intro', 'pink', 'SERVER BOOST', '서버', ' 부스트', '기간과 개수만 고르면 끝', ['1 · 3개월', '자동 지급'], 'rocket', ['Lv', '서버 레벨', 'Lv.3'], [chk, '부스트', '14개 완료']),
   J('nitro_intro', 'nitro', 'NITRO', '니트로', ' 선물', '선물 링크로 바로 받아요', ['선물 링크', '자동 지급'], 'gem', [chk, '니트로', '1개월'], ['★', '혜택', '프로필 꾸미기']),
   J('deco_intro', 'blue', 'DECORATION', '선택', ' 장식', '원하는 장식을 직접 골라요', ['검색 구매', '선물 링크'], 'sparkle', ['Q', '검색', '눈 내리는 밤'], [chk, '적용', '프로필 완료']),

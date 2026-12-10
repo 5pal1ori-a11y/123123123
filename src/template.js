@@ -42,7 +42,7 @@ async function randomDecoTemplate(env, gid) {
   const cfg = await getConfig(env, gid);
   const p = await targetProduct(env, gid, cfg).catch(() => null);
   return container('blue',
-    gallery(img(env, BANNER)),
+    gallery(img(env, 'random_deco')),
     text(`## ${e('gift')} 랜덤장식\n정가 **7,000원** Discord 장식 중 하나를 랜덤으로 드려요`),
     sep(),
     text([
@@ -61,7 +61,7 @@ async function randomBundleTemplate(env, gid) {
   const cfg = await getConfig(env, gid);
   const price = await productPrice(env, gid, bundleCfg(cfg).productId);
   return container('blue',
-    gallery(img(env, BANNER)),
+    gallery(img(env, 'random_bundle')),
     text(`## ${e('gift')} 랜덤번들\n장식과 프로필 효과가 함께 들어있는 Discord **번들** 중 하나를 랜덤으로 드려요`),
     sep(),
     text([

@@ -1575,10 +1575,10 @@ console.log('템플릿');
   r = await cmd('템플릿', [{ name: '상품', type: 3, value: 'rdeco' }], { channel: 'tpl_ch2' });
   tv = tplMsg('tpl_ch2');
   const rdp = (await QDB.prepare('SELECT price FROM products WHERE id = ?').bind(RP).first()).price;
-  expect(tv.includes('랜덤장식') && tv.includes('/img/deco_intro.jpg') && tv.includes(rdp.toLocaleString('en-US') + '원') && !banned(tv), '/템플릿 랜덤장식 → 현재 판매가', tv.slice(0, 600));
+  expect(tv.includes('랜덤장식') && tv.includes('/img/random_deco.jpg') && tv.includes(rdp.toLocaleString('en-US') + '원') && !banned(tv), '/템플릿 랜덤장식 → 현재 판매가', tv.slice(0, 600));
   r = await cmd('템플릿', [{ name: '상품', type: 3, value: 'rbundle' }], { channel: 'tpl_ch3' });
   tv = tplMsg('tpl_ch3');
-  expect(tv.includes('랜덤번들') && tv.includes('4,500원') && tv.includes('/img/deco_intro.jpg') && !banned(tv), '/템플릿 랜덤번들 → 4,500원', tv.slice(0, 600));
+  expect(tv.includes('랜덤번들') && tv.includes('4,500원') && tv.includes('/img/random_bundle.jpg') && !banned(tv), '/템플릿 랜덤번들 → 4,500원', tv.slice(0, 600));
   r = await cmd('템플릿', [{ name: '상품', type: 3, value: 'rbundle' }], { channel: 'tpl_ch3', admin: false });
   expect(textOf(r).includes('관리자만'), '일반 유저 차단');
   // 가격이 바뀌면 패널도 바뀜

@@ -68,18 +68,20 @@ import a64 from '../public/img/p_pick.jpg';
 import a65 from '../public/img/p_random.jpg';
 import a66 from '../public/img/products.jpg';
 import a67 from '../public/img/queue.jpg';
-import a68 from '../public/img/randombox.jpg';
-import a69 from '../public/img/rank.jpg';
-import a70 from '../public/img/review.jpg';
-import a71 from '../public/img/settings.jpg';
-import a72 from '../public/img/shop.jpg';
-import a73 from '../public/img/stock.jpg';
-import a74 from '../public/img/suggest.jpg';
-import a75 from '../public/img/terms.jpg';
-import a76 from '../public/img/ticket.jpg';
-import a77 from '../public/img/ticket_open.jpg';
-import a78 from '../public/img/verify.jpg';
-import a79 from '../public/img/welcome.jpg';
+import a68 from '../public/img/random_bundle.jpg';
+import a69 from '../public/img/random_deco.jpg';
+import a70 from '../public/img/randombox.jpg';
+import a71 from '../public/img/rank.jpg';
+import a72 from '../public/img/review.jpg';
+import a73 from '../public/img/settings.jpg';
+import a74 from '../public/img/shop.jpg';
+import a75 from '../public/img/stock.jpg';
+import a76 from '../public/img/suggest.jpg';
+import a77 from '../public/img/terms.jpg';
+import a78 from '../public/img/ticket.jpg';
+import a79 from '../public/img/ticket_open.jpg';
+import a80 from '../public/img/verify.jpg';
+import a81 from '../public/img/welcome.jpg';
 
 export default {
   '/app/aplus-deco-deposit.apk': a0,
@@ -150,16 +152,18 @@ export default {
   '/img/p_random.jpg': a65,
   '/img/products.jpg': a66,
   '/img/queue.jpg': a67,
-  '/img/randombox.jpg': a68,
-  '/img/rank.jpg': a69,
-  '/img/review.jpg': a70,
-  '/img/settings.jpg': a71,
-  '/img/shop.jpg': a72,
-  '/img/stock.jpg': a73,
-  '/img/suggest.jpg': a74,
-  '/img/terms.jpg': a75,
-  '/img/ticket.jpg': a76,
-  '/img/ticket_open.jpg': a77,
-  '/img/verify.jpg': a78,
-  '/img/welcome.jpg': a79,
+  '/img/random_bundle.jpg': a68,
+  '/img/random_deco.jpg': a69,
+  '/img/randombox.jpg': a70,
+  '/img/rank.jpg': a71,
+  '/img/review.jpg': a72,
+  '/img/settings.jpg': a73,
+  '/img/shop.jpg': a74,
+  '/img/stock.jpg': a75,
+  '/img/suggest.jpg': a76,
+  '/img/terms.jpg': a77,
+  '/img/ticket.jpg': a78,
+  '/img/ticket_open.jpg': a79,
+  '/img/verify.jpg': a80,
+  '/img/welcome.jpg': a81,
 };
