@@ -128,7 +128,7 @@ globalThis.fetch = async (input, init = {}) => {
   if (method === 'POST' && path === '/users/@me/channels') return J({ id: 'dm_' + body.recipient_id });
   if (method === 'GET' && /^\/guilds\/[^/]+\/invites$/.test(path)) return J(INVITES);
   if (method === 'POST' && /^\/channels\/[^/]+\/invites$/.test(path)) { const inv = { code: 'inv' + (INVITES.length + 1), uses: 0 }; INVITES.push(inv); return J(inv); }
-  if (method === 'GET' && path.startsWith('/invites/') && PINV[path.split('/')[2].split('?')[0]]) { const x = PINV[path.split('/')[2].split('?')[0]]; return J({ code: path.split('/')[2].split('?')[0], guild: { id: x.gid, name: x.name, icon: null }, approximate_member_count: x.m, approximate_presence_count: x.o }); }
+  if (method === 'GET' && path.startsWith('/invites/') && PINV[path.split('/')[2].split('?')[0]]) { const x = PINV[path.split('/')[2].split('?')[0]]; return J({ code: path.split('/')[2].split('?')[0], guild: { id: x.gid, name: x.name, icon: null, nsfw_level: x.nsfw || 0, features: x.features || [] }, approximate_member_count: x.m, approximate_presence_count: x.o }); }
   if (/^\/webhooks\/\d+\/[\w-]+/.test(path)) {
     const hid = path.split('/')[2], hk = HOOKS[hid];
     if (!hk || hk.gone) return J({ message: 'Unknown Webhook', code: 10015 }, 404);
@@ -2610,16 +2610,24 @@ console.log('서버 부스트 (대리 지급)');
   await QDB.prepare("UPDATE users SET balance = 50000 WHERE guild_id='g1' AND user_id=?").bind(USER.id).run();
   r = await pick('mb:cnt:1', ['2']);
   expect(textOf(r).includes('1,000원') && textOf(r).includes('mb:go:1:2'), '주문 확인 (500원 × 2 = 1,000원)');
+  expect(textOf(r).includes('19세 이상') && textOf(r).includes('초대가 일시 정지') && textOf(r).includes('가입 신청') && textOf(r).includes('환불되지 않아요') && textOf(r).includes('동의하고 초대 링크 넣기'), '결제 전 환불 불가 안내 · 동의 버튼', textOf(r).slice(0, 600));
   r = await click('mb:go:1:2');
   expect(r.type === 9 && r.data.custom_id === 'mb:m:1:2', '초대 링크 입력창');
   PINV.myboostsrv = { gid: '777000000000000001', name: '부스트받을서버', m: 50, o: 10 };
   r = await submit('mb:m:1:2', { invite: 'not a link !!' });
   expect(textOf(kpatched()).includes('초대 링크') && await balOf(USER.id) === 50000, '잘못된 초대 링크 → 결제 안 함');
+  PINV.adultsrv = { gid: '777000000000000002', name: '성인서버', m: 50, o: 10, nsfw: 3 };
+  PINV.pausedsrv = { gid: '777000000000000003', name: '초대정지서버', m: 50, o: 10, features: ['INVITES_DISABLED'] };
+  await submit('mb:m:1:2', { invite: 'discord.gg/adultsrv' });
+  expect(textOf(kpatched()).includes('19세 이상') && await balOf(USER.id) === 50000, '19금(연령 제한) 서버 → 결제 전에 막음');
+  await submit('mb:m:1:2', { invite: 'discord.gg/pausedsrv' });
+  expect(textOf(kpatched()).includes('초대가 일시 정지') && await balOf(USER.id) === 50000, '초대 정지 서버 → 결제 전에 막음');
   r = await submit('mb:m:1:2', { invite: 'https://discord.gg/myboostsrv' });
   const bo = await QDB.prepare('SELECT * FROM boost_manual ORDER BY order_id DESC').first();
   expect(textOf(kpatched()).includes('부스트 주문 접수') && await balOf(USER.id) === 49000 && bo?.status === 'pending' && bo.server_name === '부스트받을서버' && bo.count === 2, '결제 → 주문 접수 (처리 대기)', kpatched());
   const card = textOf(lastCall((c) => c.path === '/channels/boost_orders/messages').body);
   expect(card.includes(`mb:done:${bo.order_id}`) && card.includes('discord.gg/myboostsrv') && card.includes('부스트받을서버'), '관리자 채널에 주문 알림 · 지급 완료 버튼', card.slice(0, 300));
+  expect(card.includes('환불 불가 안내') && card.includes('동의하고 주문'), '관리자 카드에 구매자 동의 기록');
   r = await click(`mb:done:${bo.order_id}`);
   expect(textOf(r).includes('관리자만'), '일반 유저는 처리 못 함');
   r = await click(`mb:done:${bo.order_id}`, { admin: true, channel: 'boost_orders' });
@@ -2645,9 +2653,17 @@ console.log('서버 부스트 (대리 지급)');
     w = await wj('/api/web/boost/packages', { sid: 's_user' });
     const d1 = w.data.durations?.find((d) => d.months === 1);
     expect(d1?.unit === 500 && d1.counts.includes(2) && d1.counts.includes(14) && w.data.auto === false, '웹 부스트 기간 · 가격 · 개수', w.data);
-    w = await wj('/api/web/boost/buy', { sid: 's_user', body: { months: 1, boosts: 2, invite: 'nope !!' } });
-    expect(w.status === 400 && await balOf(WU.id) === b0, '웹 부스트 · 잘못된 초대 링크 → 결제 안 함', w.data);
+    expect(w.data.terms?.some((t) => t.includes('19세')) && w.data.termsNote.includes('환불되지 않아요'), '웹 부스트 · 환불 불가 안내 문구');
     w = await wj('/api/web/boost/buy', { sid: 's_user', body: { months: 1, boosts: 2, invite: 'discord.gg/myboostsrv' } });
+    expect(w.status === 400 && w.data.error.includes('동의') && await balOf(WU.id) === b0, '웹 부스트 · 동의 안 하면 결제 안 함', w.data);
+    w = await wj('/api/web/cart', { sid: 's_user', body: { items: [{ boost: true, months: 1, boosts: 2, invite: 'discord.gg/myboostsrv', price: 1000 }] } });
+    expect(w.data.results?.[0]?.status === 'error' && w.data.results[0].error.includes('동의') && await balOf(WU.id) === b0, '장바구니 부스트 · 동의 안 하면 결제 안 함', w.data);
+    await QDB.prepare("DELETE FROM kv WHERE k LIKE 'paylock:%'").run();
+    w = await wj('/api/web/boost/buy', { sid: 's_user', body: { months: 1, boosts: 2, invite: 'discord.gg/adultsrv', agree: true } });
+    expect(w.status === 400 && w.data.error.includes('19세') && await balOf(WU.id) === b0, '웹 부스트 · 19금 서버 막음', w.data);
+    w = await wj('/api/web/boost/buy', { sid: 's_user', body: { months: 1, boosts: 2, invite: 'nope !!', agree: true } });
+    expect(w.status === 400 && await balOf(WU.id) === b0, '웹 부스트 · 잘못된 초대 링크 → 결제 안 함', w.data);
+    w = await wj('/api/web/boost/buy', { sid: 's_user', body: { months: 1, boosts: 2, invite: 'discord.gg/myboostsrv', agree: true } });
     const wb = await QDB.prepare('SELECT * FROM boost_manual ORDER BY order_id DESC').first();
     expect(w.status === 200 && w.data.status === 'pending' && w.data.order.id === wb.order_id && w.data.order.total === 1000 && w.data.balance === b0 - 1000 && wb.server_name === '부스트받을서버', '웹 부스트 결제 → 주문 접수 (대리 지급 대기)', w.data);
     w = await wj('/api/web/boost/status', { sid: 's_user', body: { id: wb.order_id } });
@@ -2656,20 +2672,20 @@ console.log('서버 부스트 (대리 지급)');
     w = await wj('/api/web/boost/status', { sid: 's_user', body: { id: wb.order_id } });
     expect(w.data.status === 'failed' && w.data.balance === b0, '관리자 취소 → 웹 상태 환불됨', w.data);
     // 장바구니: 가격이 바뀌면 결제 안 함
-    w = await wj('/api/web/cart', { sid: 's_user', body: { items: [{ boost: true, months: 1, boosts: 2, invite: 'discord.gg/myboostsrv', price: 900 }] } });
+    w = await wj('/api/web/cart', { sid: 's_user', body: { items: [{ boost: true, months: 1, boosts: 2, invite: 'discord.gg/myboostsrv', price: 900, agree: true }] } });
     expect(w.data.results?.[0]?.status === 'changed' && w.data.results[0].price === 1000 && w.data.results[0].boost && await balOf(WU.id) === b0, '장바구니 부스트 · 가격 바뀜 → 결제 안 함', w.data);
     // 장바구니: 부스트 2건 + 잘못된 링크 1건 (실제처럼 결제 후 3초 잠금이 있어도 한 번에 처리)
     env.PAY_COOLDOWN = 3;
     w = await wj('/api/web/cart', { sid: 's_user', body: { items: [
-      { boost: true, months: 1, boosts: 2, invite: 'discord.gg/myboostsrv', price: 1000 },
-      { boost: true, months: 3, boosts: 1, invite: 'discord.gg/myboostsrv', price: 800 },
-      { boost: true, months: 1, boosts: 1, invite: 'bad link !!', price: 500 },
+      { boost: true, months: 1, boosts: 2, invite: 'discord.gg/myboostsrv', price: 1000, agree: true },
+      { boost: true, months: 3, boosts: 1, invite: 'discord.gg/myboostsrv', price: 800, agree: true },
+      { boost: true, months: 1, boosts: 1, invite: 'bad link !!', price: 500, agree: true },
     ] } });
     env.PAY_COOLDOWN = -1;
     const rs = w.data.results || [];
     const cb = (await QDB.prepare('SELECT * FROM boost_manual ORDER BY order_id DESC LIMIT 2').all()).results;
     expect(rs.length === 3 && rs[0].status === 'pending' && rs[1].status === 'pending' && rs[2].status === 'error' && rs[0].order.total === 1000 && rs[1].order.total === 800 && w.data.balance === b0 - 1800 && cb.length === 2 && cb.some((b) => b.months === 3 && b.count === 1), '장바구니 부스트 여러 건 · 실패한 것만 빼고 결제 (결제 잠금에 안 막힘)', w.data);
-    w = await wj('/api/web/cart', { sid: 's_user', body: { items: [{ boost: true, months: 1, boosts: 2, invite: 'discord.gg/myboostsrv', price: 1000 }] } });
+    w = await wj('/api/web/cart', { sid: 's_user', body: { items: [{ boost: true, months: 1, boosts: 2, invite: 'discord.gg/myboostsrv', price: 1000, agree: true }] } });
     expect(w.status === 409 && await balOf(WU.id) === b0 - 1800, '장바구니 결제 직후 연타 → 3초 잠금으로 막힘', w.data);
     await QDB.prepare("DELETE FROM kv WHERE k LIKE 'paylock:%'").run();
     for (const x of rs.filter((x) => x.order)) await click(`mb:cancel:${x.order.id}`, { admin: true });
@@ -2678,12 +2694,12 @@ console.log('서버 부스트 (대리 지급)');
     expect(w.data.status === 'failed', '장바구니 부스트 상태 확인 (boost/status)', w.data);
     // 구매 로그 경로: 웹 주문 → 웹 (디스코드 주문은 아래 자동 처리 검사에서 디스코드)
     await QDB.prepare("DELETE FROM kv WHERE k LIKE 'paylock:%'").run();
-    w = await wj('/api/web/boost/buy', { sid: 's_user', body: { months: 1, boosts: 2, invite: 'discord.gg/myboostsrv' } });
+    w = await wj('/api/web/boost/buy', { sid: 's_user', body: { months: 1, boosts: 2, invite: 'discord.gg/myboostsrv', agree: true } });
     await click(`mb:done:${w.data.order.id}`, { admin: true });
     const wl = textOf(lastCall((c) => c.path === '/channels/log_purchase/messages').body);
     expect(wl.includes('서버 부스트 1개월 × 2') && wl.includes(`구매 로그 · 웹 · 주문 #${w.data.order.id}`) && !(await QDB.prepare('SELECT 1 FROM kv WHERE k = ?').bind(`mbsrc:${w.data.order.id}`).first()), '웹 부스트 구매 로그 경로 = 웹 (기록은 정리)', wl.slice(0, 300));
     await QDB.prepare("DELETE FROM kv WHERE k LIKE 'paylock:%'").run();
-    w = await wj('/api/web/cart', { sid: 's_user', body: { items: [{ boost: true, months: 3, boosts: 1, invite: 'discord.gg/myboostsrv', price: 800 }] } });
+    w = await wj('/api/web/cart', { sid: 's_user', body: { items: [{ boost: true, months: 3, boosts: 1, invite: 'discord.gg/myboostsrv', price: 800, agree: true }] } });
     const co = w.data.results[0].order.id;
     await click(`mb:done:${co}`, { admin: true });
     expect(textOf(lastCall((c) => c.path === '/channels/log_purchase/messages').body).includes(`구매 로그 · 웹 · 주문 #${co}`), '장바구니 부스트 구매 로그 경로 = 웹');

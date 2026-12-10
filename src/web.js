@@ -304,7 +304,7 @@ async function userApi(request, env, ctx, path, s) {
     const items = [];
     for (const x of list) {
       if (x?.boost) {
-        const it = { boost: true, months: parseInt(x.months, 10), boosts: parseInt(x.boosts, 10), invite: String(x.invite || '').slice(0, 200), price: parseInt(x.price, 10) || 0 };
+        const it = { boost: true, months: parseInt(x.months, 10), boosts: parseInt(x.boosts, 10), invite: String(x.invite || '').slice(0, 200), price: parseInt(x.price, 10) || 0, agree: x.agree === true };
         const k = `b${it.months}:${it.boosts}:${it.invite}`;
         if (it.months > 0 && it.boosts > 0 && it.invite && !seen.has(k)) { seen.add(k); items.push(it); }
       } else if (x?.pid != null) {
@@ -339,7 +339,7 @@ async function userApi(request, env, ctx, path, s) {
           out.push({ ...tag, status: 'pending', brec: res.rec });
           continue;
         }
-        const res = await mboostOrder(env, gid, uid, it.months, it.boosts, it.invite, { nolock: true, price: it.price || null, source: '웹' });
+        const res = await mboostOrder(env, gid, uid, it.months, it.boosts, it.invite, { nolock: true, price: it.price || null, source: '웹', agreed: it.agree });
         if (res.changed) { out.push({ ...tag, status: 'changed', price: res.price }); continue; }
         if (res.error) { out.push({ ...tag, status: 'error', error: res.error }); continue; }
         out.push({ ...tag, status: 'pending', order: { id: res.orderId, total: res.total, product: `서버 부스트 ${it.months}개월 · ${it.boosts}개` }, server: res.server, auto: res.auto });
@@ -401,10 +401,10 @@ async function userApi(request, env, ctx, path, s) {
   if (path === 'boost/packages') {
     const { BOOST_ON } = await import('./boost.js');
     if (!BOOST_ON) {
-      const { mboostPackages } = await import('./mboost.js');
+      const { mboostPackages, BOOST_TERMS, BOOST_TERMS_NOTE } = await import('./mboost.js');
       const pk = await mboostPackages(env, gid);
       if (!pk.on) return err('지금은 서버 부스트를 판매하지 않아요');
-      return json({ durations: pk.durations, auto: pk.auto });
+      return json({ durations: pk.durations, auto: pk.auto, terms: BOOST_TERMS, termsNote: BOOST_TERMS_NOTE });
     }
     const cfg = await getConfig(env, gid);
     const durations = [];
@@ -420,7 +420,7 @@ async function userApi(request, env, ctx, path, s) {
     if (!BOOST_ON) { // 자동 · 대리 지급 부스트
       const { mboostOrder } = await import('./mboost.js');
       const m = parseInt(body.months, 10), n = parseInt(body.boosts, 10);
-      const res = await mboostOrder(env, gid, uid, m, n, String(body.invite || ''), { source: '웹' });
+      const res = await mboostOrder(env, gid, uid, m, n, String(body.invite || ''), { source: '웹', agreed: body.agree === true });
       if (res.error) return err(res.error, res.busy ? 409 : 400);
       await upsertProfile(env, s.user).catch(() => {});
       return json({ order: { id: res.orderId, qty: n, total: res.total, product: `${m}개월 · ${n}개` }, status: 'pending', auto: res.auto, server: res.server, balance: res.balance, upTier: null });

@@ -128,6 +128,20 @@ export async function cronBoostStock(env, gid) {
   ), undefined, role ? { roles: [role] } : undefined);
 }
 
+// 구매 전 환불 불가 안내 (디스코드 · 웹 같은 문구) · 동의해야 주문돼요
+export const BOOST_TERMS = [
+  '19세 이상(연령 제한)으로 지정된 서버',
+  '초대가 일시 정지된 서버',
+  '가입 신청 · 참여 승인이 필요한 서버',
+  '만료되거나 사용 횟수가 끝난 초대 링크',
+  '그 밖에 부스트 계정이 서버에 들어갈 수 없는 경우',
+];
+export const BOOST_TERMS_NOTE = '위 이유로 부스트가 들어가지 못하면 환불되지 않아요.';
+const AGREE = (oid) => `mbagree:${oid}`;
+// 초대 링크로 미리 알 수 있는 건 결제 전에 막아요 (19금 서버 · 초대 정지)
+const blockedServer = (g) => (g?.nsfw_level === 3 || g?.nsfw === true ? '19세 이상(연령 제한)으로 지정된 서버라 부스트를 넣을 수 없어요'
+  : (g?.features || []).includes('INVITES_DISABLED') ? '초대가 일시 정지된 서버라 부스트를 넣을 수 없어요. 초대를 다시 켠 뒤 주문해주세요' : null);
+
 const parseInvite = (s) => (String(s || '').trim().match(/(?:discord(?:app)?\.(?:gg|com\/invite)\/|^)([A-Za-z0-9-]{2,32})\/?$/) || [])[1] || null;
 
 /* ───────────── 손님 ───────────── */
@@ -166,8 +180,10 @@ async function confirmView(c, mc, m, n) {
     text(head('receipt', '부스트 주문 확인', `${m}개월 · ${n}개`)),
     sep(),
     text(rows([['결제 금액', `${won(mc.prices[m])} × ${n}개 = ${won(total)}`], ['결제 후 잔액', won(u.balance - total)]])),
-    lack ? text(`-# 잔액이 ${won(total - u.balance)} 부족해요`) : text('-# 다음 화면에서 부스트를 받을 서버의 초대 링크를 넣어요'),
-    row(lack ? btn('vm:charge', '충전하기', 'coin') : btn(`mb:go:${m}:${n}`, '초대 링크 넣고 결제', 'check', { style: 3 }), btn(`mb:dur:${m}`, '뒤로', 'back')),
+    sep(),
+    text(`### ⚠️ 이런 서버는 부스트를 넣을 수 없어요\n${BOOST_TERMS.map((t) => `> ${t}`).join('\n')}\n**${BOOST_TERMS_NOTE}**`),
+    lack ? text(`-# 잔액이 ${won(total - u.balance)} 부족해요`) : text('-# 아래 버튼을 누르면 위 내용에 동의한 것으로 보고, 다음 화면에서 초대 링크를 넣어 결제해요'),
+    row(lack ? btn('vm:charge', '충전하기', 'coin') : btn(`mb:go:${m}:${n}`, '동의하고 초대 링크 넣기', 'check', { style: 3 }), btn(`mb:dur:${m}`, '뒤로', 'back')),
   ));
 }
 
@@ -203,6 +219,9 @@ async function order(c, m, n, inviteRaw, opts = {}) {
   if (!code) return { error: '초대 링크를 확인해주세요 (예: discord.gg/abcd)' };
   const inv = await rest(env, 'GET', `/invites/${code}?with_counts=true`).catch(() => null);
   if (!inv?.guild) return { error: '열리지 않는 초대 링크예요. 만료되지 않는 링크로 다시 넣어주세요' };
+  const bad = blockedServer(inv.guild);
+  if (bad) return { error: bad };
+  if (!opts.agreed) return { error: `환불 불가 안내에 동의해야 주문할 수 있어요 · ${BOOST_TERMS_NOTE}`, agree: true };
   const total = mc.prices[m] * n;
   if (opts.price != null && opts.price !== total) return { changed: true, price: total };
   const run = async () => {
@@ -215,6 +234,7 @@ async function order(c, m, n, inviteRaw, opts = {}) {
       .bind(gid, c.uid, pid, `서버 부스트 ${m}개월 ${n}개`, n, total, now()).first();
     await env.DB.prepare('INSERT INTO boost_manual (order_id, guild_id, user_id, months, count, invite, server_id, server_name, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(o.id, gid, c.uid, m, n, code, inv.guild.id, String(inv.guild.name || '').slice(0, 100), 'pending', now()).run();
+    await env.DB.prepare('INSERT OR REPLACE INTO kv (k, v, exp) VALUES (?, ?, NULL)').bind(AGREE(o.id), String(now())).run();
     if (opts.source && opts.source !== '디스코드') await env.DB.prepare('INSERT OR REPLACE INTO kv (k, v, exp) VALUES (?, ?, NULL)').bind(SRC(o.id), String(opts.source)).run();
     let auto = null;
     if (autoOn(env, mc)) auto = await autoSubmit(env, cfg, o.id, m, n, code, total); // 실패하면 대리 지급으로
@@ -233,12 +253,17 @@ function adminCard(b, user) {
     text(rows([['기간 · 개수', `${b.months}개월 · ${b.count}개`], ['서버', `${esc(b.server_name)} (${b.server_id})`], ['초대 링크', `https://discord.gg/${b.invite}`], ['결제', won(b.total || 0)]])),
     text(`-# 주문 ${ts(b.created_at)}${b.done_at ? ` · 처리 ${ts(b.done_at)} · <@${b.done_by}>` : ''}`),
     b.note ? text(`-# ${esc(b.note)}`) : null,
+    b.agreed ? text(`-# 구매자가 환불 불가 안내(19금 · 초대 정지 · 가입 신청 서버 등)에 동의하고 주문했어요 · ${ts(b.agreed)}`) : null,
     b.status === 'processing' ? text('-# 킹콩 재고로 자동으로 넣는 중이에요 · 끝나면 이 카드가 바뀌어요') : null,
     manual ? text('-# 킹콩 사이트 → 부스트에서 위 초대 링크로 넣은 뒤 **지급 완료**를 눌러주세요') : null,
     manual ? row(btn(`mb:done:${b.order_id}`, '지급 완료', 'check', { style: 3 }), btn(`mb:cancel:${b.order_id}`, '취소 · 환불', 'cross', { style: 4 })) : null,
   );
 }
-const loadOrder = (env, oid) => env.DB.prepare('SELECT b.*, o.total FROM boost_manual b JOIN orders o ON o.id = b.order_id WHERE b.order_id = ?').bind(oid).first();
+const loadOrder = async (env, oid) => {
+  const b = await env.DB.prepare('SELECT b.*, o.total FROM boost_manual b JOIN orders o ON o.id = b.order_id WHERE b.order_id = ?').bind(oid).first();
+  if (b) b.agreed = Number((await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind(AGREE(oid)).first().catch(() => null))?.v || 0) || null;
+  return b;
+};
 
 async function notifyAdmins(env, cfg, oid, reason) {
   const b = { ...(await loadOrder(env, oid)), note: reason ? `자동 주문 실패 → 대리 지급으로 넘어왔어요: ${reason}` : null };
@@ -352,7 +377,7 @@ export async function handleMBoost(c) {
     if (act === 'm') {
       const m = parseInt(a1, 10), n = parseInt(a2, 10);
       return c.defer(async () => {
-        const r = await order(c, m, n, c.fields.invite);
+        const r = await order(c, m, n, c.fields.invite, { agreed: true }); // 동의 버튼을 눌러야 이 창이 열려요
         if (r.busy) return msg(busyView());
         if (r.error) return msg(container('red', text(head('cross', '주문하지 못했어요', r.error)), row(r.lack ? btn('vm:charge', '충전하기', 'coin') : null, btn('mb:home', '돌아가기', 'back'))));
         return msg(container('mint',
