@@ -38,7 +38,7 @@ export const eo = (n) => (EMO[n] ? { id: EMO[n], name: `${EMOJI_PREFIX}${n}` } :
 let BASE = '';
 export const setBase = (url) => { if (url) BASE = url.replace(/\/$/, ''); };
 export const baseUrl = (env) => (env?.PUBLIC_URL && !env.PUBLIC_URL.includes('YOUR-SUBDOMAIN') ? env.PUBLIC_URL.replace(/\/$/, '') : BASE);
-export const img = (env, name) => `${baseUrl(env)}/img/${name}.jpg?v=7`; // 이미지를 바꾸면 v를 올려야 디스코드 캐시가 갱신돼요
+export const img = (env, name) => `${baseUrl(env)}/img/${name}.jpg?v=8`; // 이미지를 바꾸면 v를 올려야 디스코드 캐시가 갱신돼요
 
 // 컴포넌트
 const clean = (arr) => arr.flat(Infinity).filter(Boolean);
