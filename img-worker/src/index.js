@@ -78,55 +78,54 @@ function buySvg(d) {
 <g font-family="${SLOTS.family || 'Pretendard'}" font-weight="900" letter-spacing="-0.6">${cols}</g></svg>`;
 }
 
-// 재고 현황 (흑백 · 도트): 카테고리별로 상품 카드 2열 · 재고 있음 = 흰 배지 · 즉시 발급 등 = 테두리 배지 · 품절 = 회색
+// 재고 현황 (흑백 · 도트 · 상자 없이 목록형): 카테고리별 2열 · 점(재고 있음 = 빛나는 흰 점 · 즉시 발급 등 = 빈 원 · 품절 = 흐린 점 + 취소선)
 function stockSvg(d) {
   b64cache.ap ||= toB64(AP_WHITE);
-  const W = 1200, X = 90, GAP = 18, CW = (W - X * 2 - GAP) / 2, CH = 108;
+  const W = 1200, X = 90, GAP = 70, CW = (W - X * 2 - GAP) / 2, RH = 92;
   const groups = (Array.isArray(d.groups) ? d.groups : []).slice(0, 12).map((g) => ({ name: g.name, items: (g.items || []).slice(0, 30) })).filter((g) => g.items.length);
-  let y = 300, body = '';
+  let y = 318, body = '';
   for (const g of groups) {
-    const n = fit(g.name, 24, W - X * 2, 18);
-    body += `<text x="${X}" y="${y}" font-size="${n.z}" fill="#8a8a8a" letter-spacing="2">${esc(n.t)}</text>`;
-    y += 26;
+    const n = fit(g.name, 22, 600, 16);
+    const nw = Math.min(600, widthOf(n.t, n.z) * 0.95 + 26);
+    body += `<text x="${X}" y="${y}" font-size="${n.z}" fill="#7a7a7a" letter-spacing="3">${esc(n.t)}</text><rect x="${X + nw}" y="${y - 8}" width="${W - X * 2 - nw}" height="1.5" fill="#1e1e1e"/>`;
+    y += 22;
     g.items.forEach((it, i) => {
-      const cx = X + (i % 2) * (CW + GAP), cy = y + Math.floor(i / 2) * (CH + 14);
+      const cx = X + (i % 2) * (CW + GAP), top = y + Math.floor(i / 2) * RH, mid = top + RH / 2;
       const out = it.kind === 'out', info = it.kind === 'info';
-      const bt = fit(it.badge || (out ? '품절' : '-'), 24, 200, 18);
-      const bw = Math.round(widthOf(bt.t, bt.z) * 0.92) + 40;
-      const nm = fit(it.name, 31, CW - 56 - bw - 20, 20);
-      body += `<rect x="${cx}" y="${cy}" width="${CW}" height="${CH}" rx="22" fill="${out ? '#0f0f0f' : '#151515'}" stroke="${out ? '#1c1c1c' : '#262626'}" stroke-width="2"/>
-<text x="${cx + 28}" y="${cy + 48}" font-size="${nm.z}" fill="${out ? '#5c5c5c' : '#ffffff'}" letter-spacing="-0.8">${esc(nm.t)}</text>`;
-      if (it.price) { const pr = fit(it.price, 23, CW - 56 - bw - 20, 18); body += `<text x="${cx + 28}" y="${cy + 84}" font-size="${pr.z}" fill="${out ? '#4a4a4a' : '#8a8a8a'}">${esc(pr.t)}</text>`; }
-      const bx = cx + CW - 26 - bw, by = cy + (CH - 50) / 2;
-      body += out ? `<rect x="${bx}" y="${by}" width="${bw}" height="50" rx="25" fill="#1d1d1d"/>`
-        : info ? `<rect x="${bx + 1}" y="${by + 1}" width="${bw - 2}" height="48" rx="24" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="2"/>`
-          : `<rect x="${bx}" y="${by}" width="${bw}" height="50" rx="25" fill="#ffffff"/>`;
-      body += `<text x="${bx + bw / 2}" y="${by + 25 + bt.z * 0.36}" font-size="${bt.z}" text-anchor="middle" fill="${out ? '#666666' : info ? '#ffffff' : '#0a0a0a'}">${esc(bt.t)}</text>`;
+      const bt = fit(it.badge || (out ? '품절' : '-'), out || info ? 24 : 34, 180, 18);
+      const bw = widthOf(bt.t, bt.z) * 0.92;
+      const nm = fit(it.name, 30, CW - 44 - bw - 30, 20);
+      const dot = out ? `<circle cx="${cx + 8}" cy="${mid - 15}" r="5" fill="#333333"/>`
+        : info ? `<circle cx="${cx + 8}" cy="${mid - 15}" r="6" fill="none" stroke="#ffffff" stroke-opacity=".7" stroke-width="2.4"/>`
+          : `<circle cx="${cx + 8}" cy="${mid - 15}" r="13" fill="#ffffff" fill-opacity=".1"/><circle cx="${cx + 8}" cy="${mid - 15}" r="6.5" fill="#ffffff"/>`;
+      body += dot + `<text x="${cx + 34}" y="${mid - 15 + nm.z * 0.36}" font-size="${nm.z}" fill="${out ? '#4d4d4d' : '#ffffff'}" letter-spacing="-0.8">${esc(nm.t)}</text>`;
+      if (out) body += `<rect x="${cx + 32}" y="${mid - 16}" width="${widthOf(nm.t, nm.z) * 0.84 + 4}" height="2" fill="#4d4d4d"/>`;
+      if (it.price) { const pr = fit(it.price, 22, CW - 44 - bw - 30, 16); body += `<text x="${cx + 34}" y="${mid + 30}" font-size="${pr.z}" fill="${out ? '#3d3d3d' : '#7d7d7d'}">${esc(pr.t)}</text>`; }
+      body += `<text x="${cx + CW}" y="${mid + bt.z * 0.36 - 2}" font-size="${bt.z}" text-anchor="end" fill="${out ? '#4d4d4d' : info ? '#bdbdbd' : '#ffffff'}"${out || info ? '' : ' letter-spacing="-1"'}>${esc(bt.t)}</text>`;
+      if (Math.floor(i / 2) < Math.ceil(g.items.length / 2) - 1) body += `<rect x="${cx}" y="${top + RH - 1}" width="${CW}" height="1" fill="#161616"/>`;
     });
-    y += Math.ceil(g.items.length / 2) * (CH + 14) + 40;
+    y += Math.ceil(g.items.length / 2) * RH + 56;
   }
   if (!groups.length) { body += `<text x="${W / 2}" y="${y + 40}" font-size="30" fill="#6b6b6b" text-anchor="middle">등록된 상품이 없어요</text>`; y += 100; }
-  const H = y + 50;
-  // 오른쪽 위 점 무늬 (왼쪽으로 갈수록 흐려져요)
+  const H = y + 30;
   let dots = '';
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 14; c++) { const o = Math.max(0, (c - 2) / 12) * (1 - r / 4) * 0.5; if (o > 0.02) dots += `<circle cx="${620 + c * 40}" cy="${50 + r * 40}" r="${2.5 + o * 4}" fill="#ffffff" fill-opacity="${o.toFixed(2)}"/>`; }
-  const sum = (Array.isArray(d.sum) ? d.sum : []).slice(0, 3);
-  let sx = W - X, pills = '';
-  for (const s of [...sum].reverse()) {
-    const t = fit(s.t, 24, 260, 18), w = Math.round(widthOf(t.t, t.z) * 0.92) + 44;
-    sx -= w;
-    pills += s.on ? `<rect x="${sx}" y="160" width="${w}" height="52" rx="26" fill="#ffffff"/><text x="${sx + w / 2}" y="${186 + t.z * 0.36}" font-size="${t.z}" text-anchor="middle" fill="#0a0a0a">${esc(t.t)}</text>`
-      : `<rect x="${sx + 1}" y="161" width="${w - 2}" height="50" rx="25" fill="none" stroke="#3a3a3a" stroke-width="2"/><text x="${sx + w / 2}" y="${186 + t.z * 0.36}" font-size="${t.z}" text-anchor="middle" fill="#cfcfcf">${esc(t.t)}</text>`;
-    sx -= 12;
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 14; c++) { const o = Math.max(0, (c - 2) / 12) * (1 - r / 5) * 0.45; if (o > 0.02) dots += `<circle cx="${620 + c * 40}" cy="${50 + r * 40}" r="${2.5 + o * 4}" fill="#ffffff" fill-opacity="${o.toFixed(2)}"/>`; }
+  // 요약: 큰 숫자 두 개 (판매 중 · 품절)
+  const sum = (Array.isArray(d.sum) ? d.sum : []).slice(0, 2);
+  let sx = W - X, sums = '';
+  for (const s2 of [...sum].reverse()) {
+    const m = String(s2.t || '').match(/^(.*?)\s*(\d[\d,]*)$/) || [null, s2.t, ''];
+    const lw = widthOf(m[1], 22) * 0.95, nw = widthOf(m[2], 56) * 0.9, w = Math.max(lw, nw);
+    sums += `<text x="${sx}" y="212" font-size="56" text-anchor="end" fill="${s2.on ? '#ffffff' : '#5c5c5c'}" letter-spacing="-2">${esc(m[2])}</text><text x="${sx}" y="148" font-size="22" text-anchor="end" fill="#7a7a7a" letter-spacing="2">${esc(m[1])}</text>`;
+    sx -= w + 56;
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <rect width="${W}" height="${H}" fill="#090909"/>${dots}
 <image href="data:image/png;base64,${b64cache.ap}" x="${X}" y="62" width="64" height="34" preserveAspectRatio="xMinYMid meet"/>
 <g font-family="${SLOTS.family || 'Pretendard'}" font-weight="900">
 <text x="${X + 76}" y="89" font-size="28" fill="#ffffff" letter-spacing="-0.3">A+ DECO</text>
-<text x="${X}" y="142" font-size="22" fill="#7a7a7a" letter-spacing="5">STOCK</text>
-<text x="${X - 2}" y="214" font-size="72" fill="#ffffff" letter-spacing="-3">재고 현황</text>${pills}
-<rect x="${X}" y="250" width="${W - X * 2}" height="2" fill="#1f1f1f"/>
+<text x="${X}" y="148" font-size="22" fill="#7a7a7a" letter-spacing="5">STOCK</text>
+<text x="${X - 2}" y="214" font-size="72" fill="#ffffff" letter-spacing="-3">재고 현황</text>${sums}
 ${body}</g></svg>`;
 }
 
