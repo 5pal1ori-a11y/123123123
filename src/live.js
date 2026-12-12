@@ -27,12 +27,14 @@ async function stockPanel(env, gid) {
       if (list.length) kkFrom = Math.min(...list.map((i) => sellPrice(cfg, i.price, i.regular, i.cat)));
     } catch { kkFrom = null; }
   }
-  let boostLine = null;
+  let boostLine = null, boostInfo = [], boostPrices = {};
   if (prods.some((p) => p.boost)) {
     const { mboostCfg, boostStockInfo } = await import('./mboost.js');
     const mc = mboostCfg(cfg);
     const info = await boostStockInfo(env, mc).catch(() => null);
     // 1개월 · 3개월 각각 킹콩 재고 개수 (자동 주문이 꺼져 있으면 대리 지급이라 개수 대신 주문 가능)
+    boostPrices = mc.prices;
+    boostInfo = [1, 3].filter((m) => info?.[m]?.open).map((m) => [m, info[m].stock]);
     boostLine = [1, 3].filter((m) => info?.[m]?.open).map((m) => {
       const n = info[m].stock;
       return `${m}개월 ${n == null ? '**주문 가능**' : n > 0 ? `**${n.toLocaleString('ko-KR')}개**` : '~~품절~~'} · ${won(mc.prices[m])}`;
@@ -49,19 +51,40 @@ async function stockPanel(env, gid) {
     if (p.auto) return `> ${esc(p.name)} ${p.realStock > 0 ? `**${p.realStock}개**` : '**주문 즉시 발급**'} · ${won(p.price)}`;
     return `> ${esc(p.name)} ${p.stock > 0 ? `**${p.stock}개**` : '~~품절~~'} · ${won(p.price)}`;
   };
-  const blocks = cats.map((cat) => {
-    const list = prods.filter((p) => p.category_id === cat.id);
-    if (!list.length) return null;
-    return text(`**${cat.emoji ? `${cat.emoji} ` : ''}${esc(cat.name)}**\n` + list.map(line).join('\n'));
-  }).filter(Boolean);
+  // 이미지용 카드: kind on(재고 있음) · info(즉시 발급 등) · out(품절)
+  const items = (p) => {
+    if (p.kk) return [{ name: p.name, price: kkFrom ? `${won(kkFrom)}~` : '', badge: '골라서 구매', kind: 'info' }];
+    if (p.banner) return [{ name: p.name, price: won(p.price), badge: '즉시 발급', kind: 'info' }];
+    if (p.boost) {
+      if (!boostLine?.length) return [{ name: p.name, price: '', badge: '품절', kind: 'out' }];
+      return boostInfo.map(([m, n]) => ({ name: `${p.name} ${m}개월`, price: won(boostPrices[m]), badge: n == null ? '주문 가능' : n > 0 ? `${n.toLocaleString('ko-KR')}개` : '품절', kind: n == null ? 'info' : n > 0 ? 'on' : 'out' }));
+    }
+    if (p.nitro) { const n = (p.realStock || 0) + (p.nitroStock || 0); return [{ name: p.name, price: won(p.price), badge: n > 0 ? `${n.toLocaleString('ko-KR')}개` : '품절', kind: n > 0 ? 'on' : 'out' }]; }
+    if (p.auto) return [{ name: p.name, price: won(p.price), badge: p.realStock > 0 ? `${p.realStock}개` : '즉시 발급', kind: p.realStock > 0 ? 'on' : 'info' }];
+    return [{ name: p.name, price: won(p.price), badge: p.stock > 0 ? `${p.stock}개` : '품절', kind: p.stock > 0 ? 'on' : 'out' }];
+  };
+  const shown = cats.map((cat) => ({ cat, list: prods.filter((p) => p.category_id === cat.id) })).filter((g) => g.list.length);
+  const blocks = shown.map(({ cat, list }) => text(`**${cat.emoji ? `${cat.emoji} ` : ''}${esc(cat.name)}**\n` + list.map(line).join('\n')));
+  const foot = [text(`-# 마지막 갱신 ${ts(now(), 'R')} · 3분마다 자동 갱신`), row(btn('vm:buy', '구매하기', 'cart'), btn('live:r:stock', '새로고침', 'clock'))];
+  // 이미지 재고 현황 (aplus-deco-img Worker) · 못 만들면 아래 글자 패널로
+  if (env.IMG) {
+    try {
+      const cards = shown.map(({ cat, list }) => ({ name: cat.name, items: list.flatMap(items) }));
+      const all = cards.flatMap((g) => g.items);
+      const r = await env.IMG.fetch('https://img/stock', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+        sum: [{ t: `판매 중 ${all.filter((x) => x.kind !== 'out').length}`, on: true }, { t: `품절 ${all.filter((x) => x.kind === 'out').length}` }], groups: cards }) });
+      if (!r.ok) throw new Error(`img ${r.status}`);
+      const data = new Uint8Array(await r.arrayBuffer());
+      return { view: container('blue', gallery('attachment://stock.png'), ...foot), files: [{ name: 'stock.png', data, type: 'image/png' }] };
+    } catch (err) { console.log('stock img', err.message); }
+  }
   return container('blue',
     gallery(img(env, 'stock')),
     text(head('box', '재고 현황', `제품 ${prods.length}개${total ? ` · 재고 ${total}개` : ''}${soldOut ? ` · 품절 ${soldOut}` : ''}`, 2)),
     sep(),
     blocks.length ? blocks.slice(0, 15) : text('-# 등록된 제품이 없어요'),
     sep(),
-    text(`-# 마지막 갱신 ${ts(now(), 'R')} · 3분마다 자동 갱신`),
-    row(btn('vm:buy', '구매하기', 'cart'), btn('live:r:stock', '새로고침', 'clock')),
+    ...foot,
   );
 }
 
@@ -99,8 +122,11 @@ export const PANELS = {
 
 const listOf = (cfg, type) => (cfg.live?.[type] || (type === 'queue' ? cfg.queuePanels : null) || []);
 
+// 패널 화면: build 가 { view, files } 를 돌려주면 첨부 이미지와 함께
+const built = async (env, gid, type) => { const r = await PANELS[type].build(env, gid); return r?.view ? r : { view: r }; };
 export async function postPanel(c, type) {
-  const m = await send(c.env, c.i.channel_id, msg(await PANELS[type].build(c.env, c.gid)));
+  const b = await built(c.env, c.gid, type);
+  const m = await send(c.env, c.i.channel_id, msg(b.view), b.files);
   await setConfig(c.env, c.gid, (cf) => {
     cf.live = cf.live || {};
     const cur = listOf(cf, type).filter((p) => p.channel !== m.channel_id);
@@ -113,11 +139,12 @@ export async function refreshPanels(env, gid, type, cfg) {
   cfg = cfg || await getConfig(env, gid);
   const panels = listOf(cfg, type);
   if (!panels.length) return;
-  const view = msg(await PANELS[type].build(env, gid));
+  const b = await built(env, gid, type);
+  const view = msg(b.view);
   const alive = [];
   for (const p of panels) {
     try {
-      await rest(env, 'PATCH', `/channels/${p.channel}/messages/${p.message}`, view);
+      await rest(env, 'PATCH', `/channels/${p.channel}/messages/${p.message}`, view, { files: b.files });
       alive.push(p);
     } catch (err) {
       if (err.status !== 404 && err.status !== 403) alive.push(p); // 삭제된 패널만 목록에서 제거
@@ -146,7 +173,9 @@ export async function cronPanels(env, minute) {
 export async function handleLive(c) {
   const [, act, type] = c.args;
   if (act === 'r' && PANELS[type]) {
-    return { type: 7, data: msg(await PANELS[type].build(c.env, c.gid)) };
+    const b = await built(c.env, c.gid, type);
+    if (b.files) return c.defer(async () => ({ ...msg(b.view), _files: b.files })); // 이미지 첨부는 메시지 수정으로
+    return { type: 7, data: msg(b.view) };
   }
   return null;
 }

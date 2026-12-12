@@ -38,7 +38,10 @@ export const eo = (n) => (EMO[n] ? { id: EMO[n], name: `${EMOJI_PREFIX}${n}` } :
 let BASE = '';
 export const setBase = (url) => { if (url) BASE = url.replace(/\/$/, ''); };
 export const baseUrl = (env) => (env?.PUBLIC_URL && !env.PUBLIC_URL.includes('YOUR-SUBDOMAIN') ? env.PUBLIC_URL.replace(/\/$/, '') : BASE);
-export const img = (env, name) => `${baseUrl(env)}/img/${name}.jpg?v=9`; // 이미지를 바꾸면 v를 올려야 디스코드 캐시가 갱신돼요
+// 움직이는 배너 (static/img/*.gif · tools/banners/gif.mjs) · 나머지(환영 · 자판기 등)는 정지 JPG
+const GIF = new Set(['boost_intro','buy','charge','deco_intro','done','giveaway','info','invite','log','nitro_intro','notice','products','queue','random_bundle','random_deco','randombox','rank','review','settings','stock','suggest','terms','ticket','ticket_open','verify']);
+const GIF_V = 1;
+export const img = (env, name) => (GIF.has(name) ? `${baseUrl(env)}/img/${name}.gif?v=${GIF_V}` : `${baseUrl(env)}/img/${name}.jpg?v=9`); // 이미지를 바꾸면 v를 올려야 디스코드 캐시가 갱신돼요
 
 // 컴포넌트
 const clean = (arr) => arr.flat(Infinity).filter(Boolean);

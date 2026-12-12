@@ -1571,14 +1571,14 @@ console.log('템플릿');
   await QDB.prepare("DELETE FROM kv WHERE k = 'kkcat:all'").run(); // 앞에서 상점이 데워 둔 카탈로그 캐시 비우기
   r = await cmd('템플릿', [{ name: '상품', type: 3, value: 'kk' }], { channel: 'tpl_ch1' });
   let tv = tplMsg('tpl_ch1');
-  expect(r.type === 4 && tv.includes('선택장식') && tv.includes('/img/deco_intro.jpg') && tv.includes('vm:buy') && tv.includes('**2,700원~**') && tv.includes('최저 2,700원부터') && !banned(tv), '/템플릿 선택장식 → 소개 · 사진 · 실시간 최저가', tv.slice(tv.indexOf('가격'), tv.indexOf('가격') + 500));
+  expect(r.type === 4 && tv.includes('선택장식') && tv.includes('/img/deco_intro.gif') && tv.includes('vm:buy') && tv.includes('**2,700원~**') && tv.includes('최저 2,700원부터') && !banned(tv), '/템플릿 선택장식 → 소개 · 사진 · 실시간 최저가', tv.slice(tv.indexOf('가격'), tv.indexOf('가격') + 500));
   r = await cmd('템플릿', [{ name: '상품', type: 3, value: 'rdeco' }], { channel: 'tpl_ch2' });
   tv = tplMsg('tpl_ch2');
   const rdp = (await QDB.prepare('SELECT price FROM products WHERE id = ?').bind(RP).first()).price;
-  expect(tv.includes('랜덤장식') && tv.includes('/img/random_deco.jpg') && tv.includes(rdp.toLocaleString('en-US') + '원') && !banned(tv), '/템플릿 랜덤장식 → 현재 판매가', tv.slice(0, 600));
+  expect(tv.includes('랜덤장식') && tv.includes('/img/random_deco.gif') && tv.includes(rdp.toLocaleString('en-US') + '원') && !banned(tv), '/템플릿 랜덤장식 → 현재 판매가', tv.slice(0, 600));
   r = await cmd('템플릿', [{ name: '상품', type: 3, value: 'rbundle' }], { channel: 'tpl_ch3' });
   tv = tplMsg('tpl_ch3');
-  expect(tv.includes('랜덤번들') && tv.includes('4,500원') && tv.includes('/img/random_bundle.jpg') && !banned(tv), '/템플릿 랜덤번들 → 4,500원', tv.slice(0, 600));
+  expect(tv.includes('랜덤번들') && tv.includes('4,500원') && tv.includes('/img/random_bundle.gif') && !banned(tv), '/템플릿 랜덤번들 → 4,500원', tv.slice(0, 600));
   r = await cmd('템플릿', [{ name: '상품', type: 3, value: 'rbundle' }], { channel: 'tpl_ch3', admin: false });
   expect(textOf(r).includes('관리자만'), '일반 유저 차단');
   // 가격이 바뀌면 패널도 바뀜
@@ -1589,11 +1589,18 @@ console.log('템플릿');
   await QDB.prepare('UPDATE products SET price = 4500 WHERE id = ?').bind(RB).run();
   r = await cmd('템플릿', [{ name: '상품', type: 3, value: 'nitro' }], { channel: 'tpl_ch4' });
   tv = tplMsg('tpl_ch4');
-  expect(tv.includes('니트로') && tv.includes('/img/nitro_intro.jpg') && tv.includes('7,000원') && !banned(tv), '/템플릿 니트로 → NITRO 사진 · 7,000원', tv.slice(0, 500));
+  expect(tv.includes('니트로') && tv.includes('/img/nitro_intro.gif') && tv.includes('7,000원') && !banned(tv), '/템플릿 니트로 → NITRO 사진 · 7,000원', tv.slice(0, 500));
   r = await cmd('템플릿', [{ name: '상품', type: 3, value: 'boost' }], { channel: 'tpl_ch5' });
   tv = tplMsg('tpl_ch5');
-  expect(tv.includes('서버 부스트') && tv.includes('/img/boost_intro.jpg') && !banned(tv), '/템플릿 서버 부스트 → BOOST 사진', tv.slice(0, 500));
+  expect(tv.includes('서버 부스트') && tv.includes('/img/boost_intro.gif') && !banned(tv), '/템플릿 서버 부스트 → BOOST 사진', tv.slice(0, 500));
   expect((await worker.fetch(new Request('https://deco.test/img/nitro_intro.jpg?v=2'), env, ctx)).status === 200 && (await worker.fetch(new Request('https://deco.test/img/boost_intro.jpg?v=2'), env, ctx)).status === 200, 'NITRO · BOOST 사진 제공');
+  { // 움직이는 배너 GIF (KV)
+    env.BANNERS = { get: async (k) => (k === 'img/charge.gif' ? new Uint8Array([71, 73, 70, 56]).buffer : null) };
+    const g1 = await worker.fetch(new Request('https://deco.test/img/charge.gif?v=1'), env, ctx);
+    const g2 = await worker.fetch(new Request('https://deco.test/img/nope.gif'), env, ctx);
+    expect(g1.status === 200 && g1.headers.get('content-type') === 'image/gif' && g2.status === 404, 'GIF 배너 KV 에서 제공 · 없는 이름은 404');
+    delete env.BANNERS;
+  }
   const asset = await worker.fetch(new Request('https://deco.test/img/deco_intro.jpg?v=2'), env, ctx);
   expect(asset.status === 200 && asset.headers.get('content-type') === 'image/jpeg', '소개 사진 제공');
 }
@@ -2897,6 +2904,20 @@ console.log('서버 부스트 (대리 지급)');
   r = await click('live:r:stock');
   const sp = textOf(r);
   expect(sp.includes('서버 부스트 1개월 **86개** · 500원') && sp.includes('서버 부스트 3개월 **58개** · 800원') && /원~/.test(sp) && !sp.includes('검색 구매'), '재고 현황 · 부스트 1개월 · 3개월 재고 개수 · 가격 · 선택장식 최저가', sp.slice(0, 900));
+  { // 재고 현황 이미지 (이미지 Worker 가 있으면 카드 이미지 · 없거나 실패하면 글자)
+    let SREQ = null;
+    env.IMG = { fetch: async (u, init) => { if (u.endsWith('/stock')) SREQ = JSON.parse(init.body); return new Response(new Uint8Array([137, 80, 78, 71]), { headers: { 'content-type': 'image/png' } }); } };
+    r = await click('live:r:stock'); await flush();
+    const ed = lastCall((c) => c.method === 'PATCH' && /messages\/@original/.test(c.path));
+    const its = (SREQ?.groups || []).flatMap((g) => g.items);
+    const b1 = its.find((x) => /부스트 1개월$/.test(x.name)), b3 = its.find((x) => /부스트 3개월$/.test(x.name));
+    expect(r.type === 6 && b1?.badge === '86개' && b1.kind === 'on' && b1.price === '500원' && b3?.badge === '58개' && its.some((x) => x.badge === '골라서 구매' && x.kind === 'info')
+      && SREQ.sum[0].t.startsWith('판매 중') && textOf(ed?.body).includes('attachment://stock.png') && ed?.files?.[0]?.name === 'stock.png', '재고 현황 이미지 · 부스트 개수 · 선택장식 · 판매 중/품절 · 첨부로 수정', { r, its, ed: ed && { files: ed.files?.map((f) => f.name) } });
+    env.IMG = { fetch: async () => new Response('x', { status: 500 }) };
+    r = await click('live:r:stock');
+    expect(r.type === 7 && textOf(r).includes('서버 부스트 1개월 **86개**'), '이미지를 못 만들면 글자 재고 현황으로');
+    delete env.IMG;
+  }
   { // 부스트 입고 알림 (킹콩 재고가 늘면 입고 로그 채널로)
     const { cronBoostStock } = await import(join(root, 'src/mboost.js'));
     const { setConfig: sc } = await import(join(root, 'src/store.js'));

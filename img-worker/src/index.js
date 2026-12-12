@@ -5,6 +5,7 @@
 // POST /shop-banner { decos: [장식 그림 주소…] } → image/png (자판기 배너 · 궤도 위에 실제 장식)
 // POST /shop-gif { items: [{ deco, avatar }…], frames, width } → image/gif (자판기 배너 · 장식이 궤도를 따라 돌아요)
 // POST /verify-banner { decos: [장식 그림 주소…] } → image/png (인증 화면 · 흩어진 실제 장식)
+// POST /stock { sum: [{ t, on }], groups: [{ name, items: [{ name, price, badge, kind: on|info|out }] }] } → image/png (재고 현황 · 흑백 카드)
 // POST /review { stars, text, name, product, date, avatar } → image/png (따옴표형)
 // POST /welcome { style: center|side|card, name, count, date, avatar, deco, bg: [장식 그림 주소…] } → image/png (실제 디스코드 장식 그림을 받아서 그려요)
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
@@ -24,6 +25,7 @@ import RV_QUOTE from '../assets/rv_quote.jpg';
 import SHOP_ORBIT from '../assets/shop_orbit.jpg';
 import SHOP_ICON from '../assets/shop_icon.png';
 import VF_BG from '../assets/vf_bg.jpg';
+import AP_WHITE from '../assets/aplus_white.png';
 
 let ready = null;
 const BG = { done: BG_DONE, partial: BG_PARTIAL, failed: BG_FAILED, buy: BG_BUY };
@@ -74,6 +76,58 @@ function buySvg(d) {
 <text x="80" y="${py}" font-size="${p.z}" fill="#ffffff">${esc(p.t)}</text>
 <g filter="url(#gl)" opacity=".55">${price}</g>${price}</g>
 <g font-family="${SLOTS.family || 'Pretendard'}" font-weight="900" letter-spacing="-0.6">${cols}</g></svg>`;
+}
+
+// 재고 현황 (흑백 · 도트): 카테고리별로 상품 카드 2열 · 재고 있음 = 흰 배지 · 즉시 발급 등 = 테두리 배지 · 품절 = 회색
+function stockSvg(d) {
+  b64cache.ap ||= toB64(AP_WHITE);
+  const W = 1200, X = 90, GAP = 18, CW = (W - X * 2 - GAP) / 2, CH = 108;
+  const groups = (Array.isArray(d.groups) ? d.groups : []).slice(0, 12).map((g) => ({ name: g.name, items: (g.items || []).slice(0, 30) })).filter((g) => g.items.length);
+  let y = 300, body = '';
+  for (const g of groups) {
+    const n = fit(g.name, 24, W - X * 2, 18);
+    body += `<text x="${X}" y="${y}" font-size="${n.z}" fill="#8a8a8a" letter-spacing="2">${esc(n.t)}</text>`;
+    y += 26;
+    g.items.forEach((it, i) => {
+      const cx = X + (i % 2) * (CW + GAP), cy = y + Math.floor(i / 2) * (CH + 14);
+      const out = it.kind === 'out', info = it.kind === 'info';
+      const bt = fit(it.badge || (out ? '품절' : '-'), 24, 200, 18);
+      const bw = Math.round(widthOf(bt.t, bt.z) * 0.92) + 40;
+      const nm = fit(it.name, 31, CW - 56 - bw - 20, 20);
+      body += `<rect x="${cx}" y="${cy}" width="${CW}" height="${CH}" rx="22" fill="${out ? '#0f0f0f' : '#151515'}" stroke="${out ? '#1c1c1c' : '#262626'}" stroke-width="2"/>
+<text x="${cx + 28}" y="${cy + 48}" font-size="${nm.z}" fill="${out ? '#5c5c5c' : '#ffffff'}" letter-spacing="-0.8">${esc(nm.t)}</text>`;
+      if (it.price) { const pr = fit(it.price, 23, CW - 56 - bw - 20, 18); body += `<text x="${cx + 28}" y="${cy + 84}" font-size="${pr.z}" fill="${out ? '#4a4a4a' : '#8a8a8a'}">${esc(pr.t)}</text>`; }
+      const bx = cx + CW - 26 - bw, by = cy + (CH - 50) / 2;
+      body += out ? `<rect x="${bx}" y="${by}" width="${bw}" height="50" rx="25" fill="#1d1d1d"/>`
+        : info ? `<rect x="${bx + 1}" y="${by + 1}" width="${bw - 2}" height="48" rx="24" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="2"/>`
+          : `<rect x="${bx}" y="${by}" width="${bw}" height="50" rx="25" fill="#ffffff"/>`;
+      body += `<text x="${bx + bw / 2}" y="${by + 25 + bt.z * 0.36}" font-size="${bt.z}" text-anchor="middle" fill="${out ? '#666666' : info ? '#ffffff' : '#0a0a0a'}">${esc(bt.t)}</text>`;
+    });
+    y += Math.ceil(g.items.length / 2) * (CH + 14) + 40;
+  }
+  if (!groups.length) { body += `<text x="${W / 2}" y="${y + 40}" font-size="30" fill="#6b6b6b" text-anchor="middle">등록된 상품이 없어요</text>`; y += 100; }
+  const H = y + 50;
+  // 오른쪽 위 점 무늬 (왼쪽으로 갈수록 흐려져요)
+  let dots = '';
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 14; c++) { const o = Math.max(0, (c - 2) / 12) * (1 - r / 4) * 0.5; if (o > 0.02) dots += `<circle cx="${620 + c * 40}" cy="${50 + r * 40}" r="${2.5 + o * 4}" fill="#ffffff" fill-opacity="${o.toFixed(2)}"/>`; }
+  const sum = (Array.isArray(d.sum) ? d.sum : []).slice(0, 3);
+  let sx = W - X, pills = '';
+  for (const s of [...sum].reverse()) {
+    const t = fit(s.t, 24, 260, 18), w = Math.round(widthOf(t.t, t.z) * 0.92) + 44;
+    sx -= w;
+    pills += s.on ? `<rect x="${sx}" y="160" width="${w}" height="52" rx="26" fill="#ffffff"/><text x="${sx + w / 2}" y="${186 + t.z * 0.36}" font-size="${t.z}" text-anchor="middle" fill="#0a0a0a">${esc(t.t)}</text>`
+      : `<rect x="${sx + 1}" y="161" width="${w - 2}" height="50" rx="25" fill="none" stroke="#3a3a3a" stroke-width="2"/><text x="${sx + w / 2}" y="${186 + t.z * 0.36}" font-size="${t.z}" text-anchor="middle" fill="#cfcfcf">${esc(t.t)}</text>`;
+    sx -= 12;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<rect width="${W}" height="${H}" fill="#090909"/>${dots}
+<image href="data:image/png;base64,${b64cache.ap}" x="${X}" y="62" width="64" height="34" preserveAspectRatio="xMinYMid meet"/>
+<g font-family="${SLOTS.family || 'Pretendard'}" font-weight="900">
+<text x="${X + 76}" y="89" font-size="28" fill="#ffffff" letter-spacing="-0.3">A+ DECO</text>
+<text x="${X}" y="142" font-size="22" fill="#7a7a7a" letter-spacing="5">STOCK</text>
+<text x="${X - 2}" y="214" font-size="72" fill="#ffffff" letter-spacing="-3">재고 현황</text>${pills}
+<rect x="${X}" y="250" width="${W - X * 2}" height="2" fill="#1f1f1f"/>
+${body}</g></svg>`;
 }
 
 /* ───────────── 환영 이미지 ───────────── */
@@ -335,12 +389,12 @@ export default {
       const d = await request.json().catch(() => ({}));
       return new Response(await shopGif(d), { headers: { 'content-type': 'image/gif', 'cache-control': 'no-store' } });
     }
-    const kind = { '/boost-log': 'boost', '/purchase-log': 'buy', '/welcome': 'welcome', '/review': 'review', '/shop-banner': 'shop', '/verify-banner': 'verify' }[url.pathname];
+    const kind = { '/stock': 'stock', '/boost-log': 'boost', '/purchase-log': 'buy', '/welcome': 'welcome', '/review': 'review', '/shop-banner': 'shop', '/verify-banner': 'verify' }[url.pathname];
     if (request.method !== 'POST' || !kind) return new Response('not found', { status: 404 });
     ready ||= initWasm(wasm);
     await ready;
     const d = await request.json().catch(() => ({}));
-    const r = new Resvg(kind === 'welcome' ? await welcomeSvg(d) : kind === 'review' ? await reviewSvg(d) : kind === 'shop' ? await shopSvg(d) : kind === 'verify' ? await verifySvg(d) : kind === 'buy' ? buySvg(d) : boostSvg(d), { font: { fontBuffers: [new Uint8Array(FONT)], defaultFontFamily: SLOTS.family || 'Pretendard', loadSystemFonts: false }, fitTo: { mode: 'original' } });
+    const r = new Resvg(kind === 'welcome' ? await welcomeSvg(d) : kind === 'review' ? await reviewSvg(d) : kind === 'shop' ? await shopSvg(d) : kind === 'verify' ? await verifySvg(d) : kind === 'stock' ? stockSvg(d) : kind === 'buy' ? buySvg(d) : boostSvg(d), { font: { fontBuffers: [new Uint8Array(FONT)], defaultFontFamily: SLOTS.family || 'Pretendard', loadSystemFonts: false }, fitTo: { mode: 'original' } });
     const im = r.render();
     const png = im.asPng();
     im.free(); r.free(); // 메모리에서 바로 지워요

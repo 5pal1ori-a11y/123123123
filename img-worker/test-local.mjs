@@ -22,6 +22,7 @@ src = src
   .replace("import SHOP_ORBIT from '../assets/shop_orbit.jpg';", `const SHOP_ORBIT = ${buf('assets/shop_orbit.jpg')};`)
   .replace("import SHOP_ICON from '../assets/shop_icon.png';", `const SHOP_ICON = ${buf('assets/shop_icon.png')};`)
   .replace("import VF_BG from '../assets/vf_bg.jpg';", `const VF_BG = ${buf('assets/vf_bg.jpg')};`)
+  .replace("import AP_WHITE from '../assets/aplus_white.png';", `const AP_WHITE = ${buf('assets/aplus_white.png')};`)
   .replace("import SLOTS from '../assets/slots.json';", `const SLOTS = ${readFileSync(join(here, 'assets/slots.json'), 'utf8')};`);
 const tmp = join(out, '_w.mjs');
 writeFileSync(tmp, src);
@@ -31,6 +32,10 @@ const cases = [
   ['partial', { state: 'partial', user: '아주아주긴사용자이름입니다요', server: '딸기상점 🍓 공식 커뮤니티 서버 이름이 아주 길어요', months: '1개월', ok: '12개', fail: '2개', time: '1분 23초' }],
   ['failed', { state: 'failed', user: 'strawberry_user', server: 'Berry Shop', months: '1개월', ok: '0개', fail: '2개', time: '35초' }],
 ];
+cases.push(['stock', { sum: [{ t: '판매 중 9', on: true }, { t: '품절 2' }], groups: [
+  { name: 'DISCORD', items: [{ name: '선택장식', price: '1,900원~', badge: '골라서 구매', kind: 'info' }, { name: '랜덤장식', price: '7,000원', badge: '즉시 발급', kind: 'info' }, { name: '랜덤번들', price: '4,500원', badge: '12개', kind: 'on' }, { name: '니트로', price: '7,000원', badge: '16개', kind: 'on' }, { name: '상단배너 30일', price: '3,000원', badge: '즉시 발급', kind: 'info' }] },
+  { name: '서버 부스트', items: [{ name: '서버 부스트 1개월', price: '500원', badge: '86개', kind: 'on' }, { name: '서버 부스트 3개월', price: '800원', badge: '품절', kind: 'out' }] },
+  { name: '기타', items: [{ name: '아주아주 긴 상품 이름이 들어가면 어떻게 될까요', price: '12,000원', badge: '3개', kind: 'on' }, { name: '테스트 상품', price: '1,000원', badge: '품절', kind: 'out' }] }] }, 'stock']);
 cases.push(['buy', { product: '랜덤번들', qty: '1개', total: '5,000원', source: '디스코드', user: '슬레시', order: '#128' }, 'purchase-log'],
   ['buy_long', { product: '선택장식 · 아주 긴 이름의 프로필 효과 상품 Sakura Dreams', qty: '3개', total: '15,800원', source: '웹 상점', user: 'strawberry_user', order: '#1024' }, 'purchase-log']);
 // 환영: MOCK_DECO 폴더의 mock_deco*.png 를 장식 그림 대신 (여기선 디스코드 CDN 이 막혀 있어서)

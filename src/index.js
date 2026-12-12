@@ -42,6 +42,13 @@ function serveAsset(path) {
   return new Response(data, { headers });
 }
 
+// 움직이는 배너 GIF (KV BANNERS) · 디스코드가 자주 불러가서 엣지 캐시를 길게
+async function serveBanner(env, path) {
+  if (!env.BANNERS || !/^\/img\/[a-z_]+\.gif$/.test(path)) return null;
+  const data = await env.BANNERS.get(path.slice(1), { type: 'arrayBuffer', cacheTtl: 86400 }).catch(() => null);
+  return data ? new Response(data, { headers: { 'content-type': 'image/gif', 'cache-control': 'public, max-age=604800' } }) : null;
+}
+
 export { Gateway } from './gateway.js';
 export { Store } from './db.js';
 export { Vault } from './vault.js';
@@ -585,7 +592,7 @@ const handler = {
     if (url.pathname.startsWith('/img/ai/')) { const r = await serveAIImage(env, url.pathname.slice(8).replace(/\.jpg$/, '')); if (r) return r; }
     if (url.pathname === '/terms' || url.pathname === '/privacy') return legalPage(env, url.pathname.slice(1));
     if (url.pathname === '/health') return json({ ok: true, base: baseUrl(env) });
-    const asset = serveAsset(url.pathname);
+    const asset = serveAsset(url.pathname) || await serveBanner(env, url.pathname);
     if (asset) return asset;
     const web = await handleWeb(request, env, ctx);
     if (web) return web;

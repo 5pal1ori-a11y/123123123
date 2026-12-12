@@ -18,6 +18,11 @@ type = "Data"
 globs = ["**/*.png", "**/*.jpg", "**/*.apk"]
 fallthrough = false
 
+# BANNERS: 움직이는 배너 GIF (static/img/*.gif → scripts/upload-banners.sh 로 올려요 · 번들 용량에 안 들어가요)
+[[kv_namespaces]]
+binding = "BANNERS"
+id = "1a74d327a87642ce8e8e91a8f259f58d"
+
 # 웹 상점 화면
 [[rules]]
 type = "Text"
