@@ -344,7 +344,7 @@ console.log('setup');
 await worker.fetch(new Request('https://deco.test/health'), env, ctx);
 const s = await worker.fetch(new Request('https://deco.test/setup?key=k'), env, ctx);
 await QDB.prepare("INSERT OR IGNORE INTO kv (k, v) VALUES ('mig:price:20261206', '[]')").run();
-expect(s.status === 200 && (await s.text()).includes('명령어 32개 등록'), '/setup 명령어 등록');
+expect(s.status === 200 && (await s.text()).includes('명령어 33개 등록'), '/setup 명령어 등록');
 { // 명령어가 바뀌면 크론이 알아서 다시 등록 (setup 키 없이)
   await QDB.prepare("UPDATE kv SET v = 'old' WHERE k = 'commands_sig'").run();
   calls.length = 0;
@@ -1300,6 +1300,25 @@ console.log('초대 랭킹');
   expect(ipan.includes('초대랭킹을 확인해보세요!') && ipan.includes('inv:code') && ipan.includes('inv:rank'), '초대 이벤트 패널 → "초대랭킹을 확인해보세요!"', ipan.slice(0, 300));
   r = await click('ir:me', { user: { id: '900000000000000612', username: 'b' } });
   expect(textOf(r).includes('2등') && textOf(r).includes('2명'), '내 순위');
+  { // /초대수조정: 3위(확인 중 1명)를 19명으로 → 1등 · 새 초대는 그 위에 더해짐 · 실제 수로 되돌리면 조정 삭제
+    const U3 = '900000000000000613';
+    const adjc = (uid, n, o) => cmd('초대수조정', [{ name: '유저', type: 6, value: uid }, { name: '초대수', type: 4, value: n }], o);
+    r = await adjc(U3, 19, { admin: false });
+    expect(textOf(r).includes('관리자만'), '/초대수조정은 관리자만');
+    r = await adjc(U3, 19);
+    expect(textOf(r).includes('1명 → 19명') && textOf(r).includes('1등') && textOf(r).includes('+18'), '/초대수조정 3위 → 19명 · 1등', textOf(r).slice(0, 400));
+    r = await click('live:r:irank', { channel: 'rank_ch' });
+    expect(textOf(r).indexOf(`<@${U3}> · **19명**`) > 0 && textOf(r).indexOf(`<@${U3}>`) < textOf(r).indexOf('<@900000000000000611>'), '랭킹 패널에 19명 · 맨 위', textOf(r).slice(0, 500));
+    await J('rm_c1', U3, 'valid');
+    r = await click('ir:me', { user: { id: U3, username: 'c' } });
+    expect(textOf(r).includes('20명') && textOf(r).includes('1등'), '조정 뒤 새 초대는 위에 더해짐 (20명)', textOf(r).slice(0, 300));
+    r = await adjc('900000000000000616', 4);
+    expect(textOf(r).includes('0명 → 4명'), '초대 없던 사람도 조정 가능');
+    await adjc('900000000000000616', 0); await adjc(U3, 2);
+    const rc = JSON.parse((await QDB.prepare("SELECT data FROM guild_config WHERE guild_id='g1'").first()).data).invRank;
+    expect(Object.keys(rc.adj || {}).length === 0, '실제 수로 되돌리면 조정 기록 삭제', rc.adj);
+    await QDB.prepare("DELETE FROM invite_joins WHERE guild_id = 'g1' AND member_id = 'rm_c1'").run();
+  }
   // 마감
   await QDB.prepare("UPDATE guild_config SET data = json_set(data, '$.invRank.end', ?) WHERE guild_id = 'g1'").bind(Math.floor(Date.now() / 1000) - 1).run();
   await cronInvRank(renv);

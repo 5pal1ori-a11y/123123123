@@ -13,7 +13,7 @@ import { handleRandomBox, cmdRandomBox } from './randbox.js';
 import { handleGuard, cmdGuard, cronGuard } from './guard.js';
 import { cronAudit } from './audit.js';
 import { cmdMBoost, handleMBoost, cronMBoost, cronBoostStock } from './mboost.js';
-import { startRank, myRank, cronInvRank } from './invrank.js';
+import { startRank, myRank, cronInvRank, adjustRank } from './invrank.js';
 import { cmdChatEvent, handleChatEvent, cronChatEvent, cronChatVoice } from './chatevent.js';
 import { cmdServerLog, handleServerLog, pruneMsgCache } from './serverlog.js';
 import { cmdDataBackup, handleDataBackup, cronDataBackup, serveDownload, importUpload, makeBackup } from './databackup.js';
@@ -115,6 +115,10 @@ export const COMMANDS = [
     options: [{ type: 3, name: '마감', description: '예) 2027/1/1 또는 2027/1/1 21:00 (한국 시간 · 날짜만 쓰면 그날 끝까지)', required: true, max_length: 20 }],
   },
   {
+    name: '초대수조정', description: '진행 중인 초대 랭킹에서 한 사람의 초대 수를 정해요 (관리자)', ...guildOnly,
+    options: [{ type: 6, name: '유저', description: '초대 수를 바꿀 사람', required: true }, { type: 4, name: '초대수', description: '바꿀 초대 수 (예: 19)', required: true, min_value: 0, max_value: 100000 }],
+  },
+  {
     name: '채팅이벤트', description: '기한까지 채팅·음성 XP 랭킹 (메시지 +50 · 음성 5분당 +60) · 기한 없이 쓰면 랭킹 패널을 올려요', ...guildOnly,
     options: [{ type: 3, name: '기한', description: '예) 2027/1/1 21:00 (한국 시간) · 비우면 현재 랭킹 패널을 올려요', required: false, max_length: 20 }],
   },
@@ -209,6 +213,7 @@ async function route(i, env, ctx) {
       case '데이터백업': return cmdDataBackup(c);
       case '부스트관리': return cmdMBoost(c);
       case '초대랭킹': return startRank(c);
+      case '초대수조정': return adjustRank(c);
       case '채팅이벤트': return cmdChatEvent(c);
       case '로그설정': return cmdServerLog(c);
       case '이용약관': return cmdTerms(c);

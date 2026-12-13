@@ -22,11 +22,46 @@ export function parseDeadline(s) {
 }
 
 // 순위: 기간 안에 들어온 초대 (인정 + 확인 중) · 같으면 먼저 달성한 사람이 위
-export async function standings(env, gid, r, limit = 10) {
+// 관리자 조정(r.adj: 유저 → 더하거나 뺄 수)도 반영해요 · 조정 뒤 새로 들어온 초대는 그 위에 계속 더해져요
+export async function standings(env, gid, r, limit = 10, raw = false) {
   const { results } = await env.DB.prepare(`SELECT inviter_id AS uid, SUM(status = 'valid') AS valid, SUM(status = 'pending') AS pending, COUNT(*) AS n, MAX(joined_at) AS last
     FROM invite_joins WHERE guild_id = ? AND joined_at >= ? AND joined_at <= ? AND status IN ('valid', 'pending')
-    GROUP BY inviter_id ORDER BY n DESC, last ASC LIMIT ?`).bind(gid, r.start, r.end, limit).all();
-  return results;
+    GROUP BY inviter_id ORDER BY n DESC, last ASC`).bind(gid, r.start, r.end).all();
+  const adj = raw ? {} : r.adj || {};
+  const map = new Map(results.map((x) => [x.uid, { ...x }]));
+  for (const [uid, d] of Object.entries(adj)) {
+    const x = map.get(uid) || { uid, valid: 0, pending: 0, n: 0, last: r.adjAt?.[uid] || r.start };
+    x.n = Math.max(0, x.n + d);
+    map.set(uid, x);
+  }
+  return [...map.values()].filter((x) => x.n > 0).sort((a, b) => b.n - a.n || a.last - b.last).slice(0, limit);
+}
+
+// /초대수조정 유저 초대수 — 진행 중인 초대 랭킹에서 이 사람의 초대 수를 정해진 숫자로 (관리자)
+export async function adjustRank(c) {
+  const { env, gid } = c;
+  const o = (k) => c.i.data.options?.find((x) => x.name === k)?.value;
+  const uid = o('유저'), target = Math.max(0, Math.floor(Number(o('초대수')) || 0));
+  const r = rankCfg(await getConfig(env, gid));
+  if (r?.status !== 'running') return reply(fail('진행 중인 초대 랭킹이 없어요 · /초대랭킹 으로 먼저 시작해주세요'));
+  const real = (await standings(env, gid, r, 100000, true)).find((x) => x.uid === uid)?.n || 0;
+  const before = (await standings(env, gid, r, 100000)).find((x) => x.uid === uid)?.n || 0;
+  const d = target - real;
+  const cfg = await setConfig(env, gid, (cf) => {
+    const adj = { ...(cf.invRank.adj || {}) }, at = { ...(cf.invRank.adjAt || {}) };
+    if (d) { adj[uid] = d; at[uid] = now(); } else { delete adj[uid]; delete at[uid]; }
+    cf.invRank = { ...cf.invRank, adj, adjAt: at };
+  });
+  await adminLog(env, cfg, c.uid, '초대 수 조정', `<@${uid}> · ${before}명 → ${target}명 (실제 초대 ${real}명 · 조정 ${d >= 0 ? '+' : ''}${d})`).catch(() => {});
+  const { refreshPanels } = await import('./live.js');
+  c.ctx.waitUntil(refreshPanels(env, gid, 'irank', cfg).catch(() => {}));
+  const all = await standings(env, gid, cfg.invRank, 100000);
+  const i = all.findIndex((x) => x.uid === uid);
+  return reply(container('mint',
+    text(head('check', '초대 수를 바꿨어요', `<@${uid}>`)),
+    text(rows([['초대 수', `${before}명 → ${target}명`], ['순위', i >= 0 ? `${i + 1}등` : '-'], ['실제 초대', `${real}명 (조정 ${d >= 0 ? '+' : ''}${d})`]])),
+    text('-# 앞으로 새로 들어오는 초대는 이 숫자 위에 계속 더해져요 · 랭킹 패널도 바로 갱신돼요'),
+  ), { mentions: { parse: [] } });
 }
 
 export async function rankPanel(env, gid) {
