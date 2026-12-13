@@ -195,7 +195,23 @@ async function settingsView(c, asUpdate, note) {
   return asUpdate ? update(view) : reply(view);
 }
 
+// 손님용 /상단배너: 지금 가격 (자판기 제품 가격 그대로) + 구매 버튼
+export async function bannerPriceView(c) {
+  const b = bannerCfg(await getConfig(c.env, c.gid));
+  const price = async (id, def) => (id && (await c.env.DB.prepare('SELECT price FROM products WHERE id = ? AND guild_id = ?').bind(id, c.gid).first())?.price) ?? (id ? null : def);
+  const p30 = await price(b.products.d30, b.price30), pp = await price(b.products.perm, b.pricePerm);
+  const on = (id, p) => id && p != null;
+  return reply(container('sky',
+    text(head('gift', '상단배너 가격', '서버 상단에 내 홍보 채널을 만들어요')),
+    sep(),
+    text(rows([['30일', p30 != null ? won(p30) : '판매 안 함'], ['영구', pp != null ? won(pp) : '판매 안 함']])),
+    text('-# 결제 후 DM의 **상단배너 등록하기**로 이모지와 서버명을 정하면 채널이 생겨요 · 30일권은 만료 7 · 3 · 1일 전에 알려드려요'),
+    on(b.products.d30, p30) || on(b.products.perm, pp) ? row(on(b.products.d30, p30) ? btn(`buy:prod:${b.products.d30}`, '30일 구매', 'gift', { style: 3 }) : null, on(b.products.perm, pp) ? btn(`buy:prod:${b.products.perm}`, '영구 구매', 'gift', { style: 1 }) : null) : null,
+  ));
+}
+
 export async function cmdBanner(c) {
+  if (!c.admin) return bannerPriceView(c);
   await ensureBannerProducts(c.env, c.gid);
   return settingsView(c, false);
 }

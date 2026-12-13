@@ -99,7 +99,7 @@ export const COMMANDS = [
     ],
   },
   { name: '이용약관', description: '이용약관 · 개인정보처리방침 링크 패널을 이 채널에 올려요', ...guildOnly },
-  { name: '상단배너', description: '상단배너 카테고리 · 접두사 · 가격 설정 (자판기에서 판매)', ...guildOnly },
+  { name: '상단배너', description: '상단배너 현재 가격을 봐요 (관리자는 카테고리 · 접두사 · 가격 설정)', contexts: [0], integration_types: [0] },
   { name: '파트너신청', description: '이 채널에 파트너 신청 패널을 올려요 (조건 표시 · 1시간마다 자동 갱신)', ...guildOnly },
   { name: '파트너설정', description: '파트너 신청 조건 · 로그 · 매일 오후 9시 홍보 글 · 웹후크 프로필 설정', ...guildOnly },
   { name: '입고패널', description: '이 채널에 랜덤장식 자동 입고 패널을 올려요 (관리자용)', ...guildOnly },
@@ -126,7 +126,7 @@ export const COMMANDS = [
   { name: '초대이벤트', description: '초대 이벤트 설정 · 패널 전송 (N명 초대마다 랜덤 장식 지급)', ...guildOnly },
   { name: '임배드생성', description: '제목 · 내용 · 이미지 · 버튼을 넣어 원하는 채널에 전송해요', ...guildOnly },
 ];
-const PUBLIC_COMMANDS = new Set(['리셀러', '상담', '스타일리스트']);
+const PUBLIC_COMMANDS = new Set(['리셀러', '상담', '스타일리스트', '상단배너']);
 const BLOCKABLE = new Set(['vm', 'buy', 'kk', 'bst', 'inv', 'rk', 'chg', 'tk', 'sg']);
 
 const json = (data, status = 200) => Response.json(data, { status });

@@ -1151,6 +1151,12 @@ const bp = async (pid) => QDB.prepare('SELECT p.*, c.name AS cname FROM products
 expect((await bp(P30)).price === 10000 && (await bp(PP)).price === 50000 && (await bp(P30)).cname === '상단배너', '자판기에 상단배너 카테고리 · 30일 1만원 · 영구 5만원');
 await cmd('상단배너');
 expect((await QDB.prepare("SELECT COUNT(*) n FROM products WHERE name LIKE '상단배너%'").first()).n === 2, '중복 등록 안 됨');
+r = await cmd('상단배너', undefined, { admin: false });
+expect(textOf(r).includes('상단배너 가격') && textOf(r).includes('10,000원') && textOf(r).includes('50,000원') && textOf(r).includes(`buy:prod:${P30}`) && textOf(r).includes(`buy:prod:${PP}`) && !textOf(r).includes('bns:edit'), '/상단배너 (손님): 현재 가격 · 구매 버튼 · 설정 없음', textOf(r).slice(0, 400));
+await QDB.prepare('UPDATE products SET price = 12000 WHERE id = ?').bind(P30).run();
+r = await cmd('상단배너', undefined, { admin: false });
+expect(textOf(r).includes('12,000원'), '/상단배너 (손님): 자판기 제품 가격 그대로');
+await QDB.prepare('UPDATE products SET price = 10000 WHERE id = ?').bind(P30).run();
 r = await pick('bns:cat', ['bannercat'], { admin: true });
 expect(textOf(r).includes('<#bannercat>'), '배너 카테고리 설정');
 await QDB.prepare("UPDATE users SET balance = 100000 WHERE guild_id = 'g1' AND user_id = ?").bind(USER.id).run();
