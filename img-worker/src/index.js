@@ -14,23 +14,17 @@ import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import { GIFEncoder, quantize, applyPalette } from 'gifenc';
 import wasm from '@resvg/resvg-wasm/index_bg.wasm';
 import FONT from '../assets/font.otf';
-import BG_DONE from '../assets/bg_done.jpg';
-import BG_PARTIAL from '../assets/bg_partial.jpg';
-import BG_FAILED from '../assets/bg_failed.jpg';
-import BG_BUY from '../assets/bg_buy.jpg';
 import SLOTS from '../assets/slots.json';
 import WL_CENTER from '../assets/wl_center.jpg';
 import WL_SIDE from '../assets/wl_side.jpg';
 import WL_CARD from '../assets/wl_card.jpg';
 import WL from '../assets/wl_slots.json';
-import RV_QUOTE from '../assets/rv_quote.jpg';
 import SHOP_ORBIT from '../assets/shop_orbit.jpg';
 import SHOP_ICON from '../assets/shop_icon.png';
 import VF_BG from '../assets/vf_bg.jpg';
 import AP_WHITE from '../assets/aplus_white.png';
 
 let ready = null;
-const BG = { done: BG_DONE, partial: BG_PARTIAL, failed: BG_FAILED, buy: BG_BUY };
 const b64cache = {};
 const toB64 = (buf) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -46,38 +40,63 @@ function fit(s, size, max, min = size) {
   return { t: `${t}…`, z: min };
 }
 
-// 부스트 로그 (상태 블록형): 배경(make-boost.mjs) 위에 왼쪽 개수 · 오른쪽 서버 이름 · 구매자 · 구독 기간 · 걸린 시간
+// 로고 (A+ 마크 + 글자) · dark=true 면 흰 바탕용 검정 마크
+function brand(x, y, dark = false) {
+  b64cache.ap ||= toB64(AP_WHITE);
+  const c = dark ? '#0a0a0a' : '#ffffff';
+  return `${dark ? '<filter id="inv"><feColorMatrix type="matrix" values="-1 0 0 0 1  0 -1 0 0 1  0 0 -1 0 1  0 0 0 1 0"/></filter>' : ''}<image href="data:image/png;base64,${b64cache.ap}" x="${x}" y="${y}" width="56" height="30" preserveAspectRatio="xMinYMid meet"${dark ? ' filter="url(#inv)"' : ''}/><text x="${x + 62}" y="${y + 25}" font-size="26" fill="${c}" letter-spacing="-0.3">A+ DECO</text>`;
+}
+const FAM = () => SLOTS.family || 'Pretendard';
+
+// 부스트 로그 (티켓형 · 흰 바탕): 왼쪽 서버 이름 · 구매자 · 기간 · 걸린 시간 / 오른쪽 검정 칸 개수 · 상태
 function boostSvg(d) {
   const st = ['done', 'partial', 'failed'].includes(d.state) ? d.state : 'done';
-  b64cache[st] ||= toB64(BG[st]);
   const n = (v) => Math.max(0, parseInt(String(v ?? '').replace(/[^0-9]/g, ''), 10) || 0);
   const ok = n(d.ok), all = ok + n(d.fail);
-  const t = (s, x, cy, z, max, min, fill, anchor = '') => { const f = fit(s, z, max, min); return `<text x="${x}" y="${cy + f.z * 0.36}" font-size="${f.z}" fill="${fill}"${anchor}>${esc(f.t)}</text>`; };
-  const end = ' text-anchor="end"';
+  const [sc, sl] = { done: ['#34d399', '모두 완료'], partial: ['#fb923c', '일부 완료'], failed: ['#f87171', '실패'] }[st];
+  const X = 80, Y = 117, W = 1040, H = 440, S = 820, R = 28, BGC = '#f4f4f1';
+  const sv = fit(d.server, 96, 600, 44);
+  const col = (lab, v, x, max) => { const f = fit(v, 32, max, 22); return `<text x="${x}" y="${Y + 290}" font-size="20" fill="#999999">${lab}</text><text x="${x}" y="${Y + 332}" font-size="${f.z}" fill="#0a0a0a" letter-spacing="-0.6">${esc(f.t)}</text>`; };
+  const big = String(ok), bw = widthOf(big, 120) * 0.8, sw = widthOf(`/${all}`, 44) * 0.8, cx = (S + X + W) / 2, bx = cx - (bw + sw) / 2;
+  const lw = widthOf(sl, 24) * 0.9, lx = cx - (lw + 22) / 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
-<image href="data:image/jpeg;base64,${b64cache[st]}" x="0" y="0" width="1200" height="675"/>
-<g font-family="${SLOTS.family || 'Pretendard'}" font-weight="900">
-${t(`${ok} / ${all}`, 210, 420, 60, 340, 36, '#ffffff', ' text-anchor="middle"')}
-<g letter-spacing="-2">${t(d.server, 490, 262, 88, 640, 44, '#0f172a')}</g>
-<g letter-spacing="-0.6">${t(d.user, 1130, 395, 32, 400, 22, '#0f172a', end)}${t(d.months, 1130, 465, 32, 400, 22, '#0f172a', end)}${t(d.time, 1130, 535, 32, 400, 22, '#0f172a', end)}</g>
+<defs><filter id="sh" x="-10%" y="-20%" width="120%" height="150%"><feGaussianBlur stdDeviation="22"/></filter><clipPath id="tk"><rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="${R}"/></clipPath></defs>
+<rect width="1200" height="675" fill="${BGC}"/>
+<rect x="${X + 30}" y="${Y + 40}" width="${W - 60}" height="${H - 10}" rx="${R}" fill="#000000" fill-opacity=".16" filter="url(#sh)"/>
+<g clip-path="url(#tk)"><rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#ffffff"/><rect x="${S}" y="${Y}" width="${X + W - S}" height="${H}" fill="#0a0a0a"/></g>
+<circle cx="${S}" cy="${Y}" r="22" fill="${BGC}"/><circle cx="${S}" cy="${Y + H}" r="22" fill="${BGC}"/>
+<g font-family="${FAM()}" font-weight="900">
+${brand(132, Y + 44, true)}
+<text x="132" y="${Y + 130}" font-size="20" fill="#999999" letter-spacing="4.4">SERVER BOOST PASS</text>
+<clipPath id="lt"><rect x="${X}" y="${Y}" width="${S - X - 30}" height="${H}"/></clipPath><text clip-path="url(#lt)" x="128" y="${Y + 232 - Math.round((96 - sv.z) * 0.35)}" font-size="${sv.z}" fill="#0a0a0a" letter-spacing="-4">${esc(sv.t)}</text>
+${col('구매자', d.user, 132, 220)}${col('기간', d.months, 372, 130)}${col('걸린 시간', d.time, 522, 250)}
+<text x="${cx}" y="${Y + 145}" font-size="20" fill="#777777" letter-spacing="4" text-anchor="middle">BOOSTS</text>
+<text x="${bx}" y="${Y + 262}" font-size="120" fill="#ffffff" letter-spacing="-6">${esc(big)}<tspan font-size="44" fill="#666666" letter-spacing="-1">/${all}</tspan></text>
+<circle cx="${lx + 9}" cy="${Y + 302}" r="9" fill="${sc}"/><text x="${lx + 26}" y="${Y + 311}" font-size="24" fill="${sc}">${sl}</text>
 </g></svg>`;
 }
 
-// 구매 로그 (다크 · 큰 글씨): 배경(make-buy.mjs) 위에 상품 · 금액 · 구매자 · 수량 · 경로 · 주문
+// 구매 로그 (도트 다크 · 패널과 같은 모양): ORDER 번호 · 상품 · 금액 · 구매자 / 수량 / 경로
 function buySvg(d) {
-  b64cache.buy ||= toB64(BG.buy);
-  const t = (s, x, y, z, max, min, fill, extra = '') => { const f = fit(s, z, max, min); return `<text x="${x}" y="${y}" font-size="${f.z}" fill="${fill}"${extra}>${esc(f.t)}</text>`; };
-  const p = fit(d.product, 120, 1040, 64);
-  const py = 345 - Math.round((120 - p.z) * 0.35); // 글자가 작아지면 조금 위로 (금액과 붙지 않게)
-  const price = t(d.total, 80, 435, 72, 1040, 48, '#34d399');
-  const cols = [d.user, d.qty, d.source, d.order].map((v, i) => t(v, 80 + i * 264, 610, 38, 240, 24, '#ffffff')).join('');
+  let dots = '';
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 14; c++) { const o = Math.max(0, (c - 2) / 12) * (1 - r / 5) * 0.45; if (o > 0.02) dots += `<circle cx="${740 + c * 40}" cy="${52 + r * 40}" r="${2.5 + o * 4}" fill="#ffffff" fill-opacity="${o.toFixed(2)}"/>`; }
+  const p = fit(d.product, 120, 1040, 56);
+  const py = 320 - Math.round((120 - p.z) * 0.45);
+  const pr = fit(d.total, 64, 1040, 40);
+  const col = (lab, v, x) => { const f = fit(v, 34, 320, 22); return `<text x="${x}" y="568" font-size="20" fill="#6b6b6b" letter-spacing="1">${lab}</text><text x="${x}" y="610" font-size="${f.z}" fill="#ffffff" letter-spacing="-0.6">${esc(f.t)}</text>`; };
+  const sl = '구매 완료', lw = widthOf(sl, 24) * 0.9;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
-<defs><filter id="gl" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="14"/></filter></defs>
-<image href="data:image/jpeg;base64,${b64cache.buy}" x="0" y="0" width="1200" height="675"/>
-<g font-family="${SLOTS.family || 'Pretendard'}" font-weight="900" letter-spacing="-2">
-<text x="80" y="${py}" font-size="${p.z}" fill="#ffffff">${esc(p.t)}</text>
-<g filter="url(#gl)" opacity=".55">${price}</g>${price}</g>
-<g font-family="${SLOTS.family || 'Pretendard'}" font-weight="900" letter-spacing="-0.6">${cols}</g></svg>`;
+<rect width="1200" height="675" fill="#090909"/>${dots}
+<g font-family="${FAM()}" font-weight="900">
+${brand(80, 62)}
+<circle cx="${1120 - lw - 18}" cy="78" r="12" fill="#34d399" fill-opacity=".2"/><circle cx="${1120 - lw - 18}" cy="78" r="6" fill="#34d399"/>
+<text x="1120" y="87" font-size="24" fill="#ffffff" text-anchor="end">${sl}</text>
+<text x="80" y="192" font-size="22" fill="#7a7a7a" letter-spacing="5">ORDER ${esc(fit(d.order, 22, 400, 16).t)}</text>
+<text x="76" y="${py}" font-size="${p.z}" fill="#ffffff" letter-spacing="-5">${esc(p.t)}</text>
+<text x="80" y="412" font-size="${pr.z}" fill="#d4d4d4" letter-spacing="-2">${esc(pr.t)}</text>
+<rect x="80" y="522" width="1040" height="1.5" fill="#1e1e1e"/>
+${col('구매자', d.user, 80)}${col('수량', d.qty, 427)}${col('경로', d.source, 774)}
+</g></svg>`;
 }
 
 // 재고 현황 (흑백 · 도트 · 상자 없이 목록형): 카테고리별 2열 · 점(재고 있음 = 빛나는 흰 점 · 즉시 발급 등 = 빈 원 · 품절 = 흐린 점 + 취소선)
@@ -311,7 +330,7 @@ ${scat}${decorated(A.cx, A.cy, A.d, deco, avatar, 0)}
 <g font-family="${SLOTS.family || 'Pretendard'}" font-weight="600">${txt}</g></svg>`;
 }
 
-/* ───────────── 후기 이미지 (따옴표형) ───────────── */
+/* ───────────── 후기 이미지 ───────────── */
 const STAR = 'M12 2.2l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.1l-5.9 3.2 1.3-6.6L2.5 9.1l6.6-.8z';
 // 글을 줄로 나누기 (띄어쓰기 기준 · 너무 긴 낱말은 글자 단위)
 function wrap(t, z, max) {
@@ -326,38 +345,37 @@ function wrap(t, z, max) {
   if (cur) lines.push(cur);
   return lines;
 }
-function fitBlock(raw, max) {
+function fitBlock(raw, max, steps = [[40, 3], [36, 3], [32, 4], [28, 4]]) {
   const t = clean(String(raw || '').replace(/\n+/g, ' ')) || '좋아요';
-  for (const [z, n] of [[40, 3], [36, 3], [32, 4], [28, 4]]) { const l = wrap(t, z, max); if (l.length <= n) return { z, lines: l }; }
-  const l = wrap(t, 28, max).slice(0, 4);
-  let last = l[3];
-  while (last.length > 1 && widthOf(`${last}…`, 28) > max) last = last.slice(0, -1);
-  l[3] = `${last}…`;
-  return { z: 28, lines: l };
+  for (const [z, n] of steps) { const l = wrap(t, z, max); if (l.length <= n) return { z, lines: l }; }
+  const [z, n] = steps[steps.length - 1];
+  const l = wrap(t, z, max).slice(0, n);
+  let last = l[n - 1];
+  while (last.length > 1 && widthOf(`${last}…`, z) > max) last = last.slice(0, -1);
+  l[n - 1] = `${last}…`;
+  return { z, lines: l };
 }
+// 후기 (화이트 에디토리얼 · 잡지 인용문): 로고 · 별점 · 굵은 줄 · 큰 따옴표 · 후기 글 · — 이름 상품 · 날짜
 async function reviewSvg(d) {
-  b64cache.rv ||= toB64(RV_QUOTE);
   const n = Math.max(1, Math.min(5, Math.round(Number(d.stars) || 5)));
-  const avatar = await fetchImg(d.avatar, false);
-  const stars = [0, 1, 2, 3, 4].map((i) => `<g transform="translate(${600 - 2.5 * 62 + i * 62 + 5} 128) scale(2.17)"><path d="${STAR}" fill="${i < n ? '#ffd25e' : '#ffffff26'}"/></g>`).join('');
-  const B = fitBlock(d.text, 940), lh = B.z * 1.4, top = 330 - (B.lines.length * lh) / 2;
-  const body = B.lines.map((l, i) => `<text x="600" y="${top + i * lh + lh / 2 + B.z * 0.36}" font-size="${B.z}" text-anchor="middle" fill="#ffffff" letter-spacing="-1">${esc(l)}</text>`).join('');
-  // 아래 줄: 프로필 · 이름 | 상품 | 날짜 (가운데 정렬)
-  const nm = fit(d.name, 22, 260, 18), pr = fit(d.product, 22, 360, 16), dt = clean(d.date || '');
-  const parts = [{ t: nm.t, z: nm.z, c: '#ffffff' }, { t: pr.t, z: pr.z, c: '#f1d9e6' }, dt ? { t: dt, z: 22, c: '#f1d9e6' } : null].filter(Boolean);
-  // 한 줄 글자로 이어 써서 간격이 글꼴대로 고르게 (구분선은 흐린 '|')
-  const av = 48, y = 589, z = 22;
-  const line = parts.map((p) => p.t).join(' | ');
-  const tw = widthOf(line, z) * 0.9; // 가운데 맞춤용 대략 너비 (프로필은 항상 글자 바로 앞)
-  const cx = 600 + (av + 16) / 2;
-  const ax = cx - tw / 2 - 16 - av;
-  let by = avatar
-    ? `<clipPath id="rva"><circle cx="${ax + av / 2}" cy="${y}" r="${av / 2}"/></clipPath><image href="${avatar}" x="${ax}" y="${y - av / 2}" width="${av}" height="${av}" clip-path="url(#rva)" preserveAspectRatio="xMidYMid slice"/>`
-    : `<circle cx="${ax + av / 2}" cy="${y}" r="${av / 2}" fill="#ff8fc0"/>`;
-  by += `<text x="${ax + av + 16}" y="${y + z * 0.36}" font-size="${z}">${parts.map((p, k) => `${k ? `<tspan fill="#ffffff40" font-size="${z}" dx="16">|</tspan>` : ''}<tspan fill="${p.c}" font-size="${p.z}"${k ? ' dx="16"' : ''}>${esc(p.t)}</tspan>`).join('')}</text>`;
+  const stars = [0, 1, 2, 3, 4].map((i) => `<g transform="translate(${1120 - (5 - i) * 36 + 1} 52) scale(1.42)"><path d="${STAR}" fill="${i < n ? '#0a0a0a' : 'none'}" stroke="#0a0a0a" stroke-width="1.4" stroke-linejoin="round"/></g>`).join('');
+  const B = fitBlock(d.text, 900, [[48, 3], [42, 4], [36, 5], [32, 6], [28, 6]]), lh = B.z * 1.42;
+  const body = B.lines.map((l, i) => `<text x="200" y="${200 + B.z * 0.95 + i * lh}" font-size="${B.z}" fill="#0a0a0a" letter-spacing="-1.4">${esc(l)}</text>`).join('');
+  // 큰 따옴표 (“ 모양 두 개)
+  const q = (x) => `<path transform="translate(${x} 182)" d="M26 0C12 8 2 22 2 42a20 20 0 1 0 22-20c1-8 6-15 13-20z" fill="#0a0a0a"/>`;
+  const nm = fit(d.name, 28, 330, 20), nw = widthOf(nm.t, nm.z) * 0.9;
+  const meta = fit([d.product, d.date].map((v) => clean(v)).filter(Boolean).join(' · '), 22, 1120 - 234 - nw - 18, 16);
+  const nx = 234 + nw + 18;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
-<image href="data:image/jpeg;base64,${b64cache.rv}" x="0" y="0" width="1200" height="675"/>
-${stars}<g font-family="${SLOTS.family || 'Pretendard'}" font-weight="600">${body}${by}</g></svg>`;
+<rect width="1200" height="675" fill="#f4f4f1"/>
+<g font-family="${FAM()}" font-weight="900">
+${brand(80, 62, true)}${stars}
+<rect x="80" y="150" width="1040" height="2" fill="#0a0a0a"/>
+${q(80)}${q(126)}
+${body}
+<rect x="200" y="609" width="22" height="3" fill="#0a0a0a"/><text x="234" y="620" font-size="${nm.z}" fill="#0a0a0a">${esc(nm.t)}</text>
+<text x="${nx}" y="620" font-size="${meta.z}" fill="#888888">${esc(meta.t)}</text>
+</g></svg>`;
 }
 
 /* ───────────── 자판기 배너 (입체 궤도형 · 실제 장식) ───────────── */

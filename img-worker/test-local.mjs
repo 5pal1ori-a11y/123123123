@@ -9,16 +9,11 @@ src = src
   .replace("import { initWasm, Resvg } from '@resvg/resvg-wasm';", `import { initWasm, Resvg } from ${JSON.stringify(join(here, 'node_modules/@resvg/resvg-wasm/index.mjs'))};\nimport { readFileSync } from 'node:fs';`)
   .replace("import wasm from '@resvg/resvg-wasm/index_bg.wasm';", `const wasm = readFileSync(${JSON.stringify(join(here, 'node_modules/@resvg/resvg-wasm/index_bg.wasm'))});`)
   .replace("import FONT from '../assets/font.otf';", `const FONT = ${buf('assets/font.otf')};`)
-  .replace("import BG_DONE from '../assets/bg_done.jpg';", `const BG_DONE = ${buf('assets/bg_done.jpg')};`)
-  .replace("import BG_PARTIAL from '../assets/bg_partial.jpg';", `const BG_PARTIAL = ${buf('assets/bg_partial.jpg')};`)
-  .replace("import BG_FAILED from '../assets/bg_failed.jpg';", `const BG_FAILED = ${buf('assets/bg_failed.jpg')};`)
-  .replace("import BG_BUY from '../assets/bg_buy.jpg';", `const BG_BUY = ${buf('assets/bg_buy.jpg')};`)
   .replace("import { GIFEncoder, quantize, applyPalette } from 'gifenc';", `import { GIFEncoder, quantize, applyPalette } from ${JSON.stringify(join(here, 'node_modules/gifenc/dist/gifenc.esm.js'))};`)
   .replace("import WL_CENTER from '../assets/wl_center.jpg';", `const WL_CENTER = ${buf('assets/wl_center.jpg')};`)
   .replace("import WL_SIDE from '../assets/wl_side.jpg';", `const WL_SIDE = ${buf('assets/wl_side.jpg')};`)
   .replace("import WL_CARD from '../assets/wl_card.jpg';", `const WL_CARD = ${buf('assets/wl_card.jpg')};`)
   .replace("import WL from '../assets/wl_slots.json';", `const WL = ${readFileSync(join(here, 'assets/wl_slots.json'), 'utf8')};`)
-  .replace("import RV_QUOTE from '../assets/rv_quote.jpg';", `const RV_QUOTE = ${buf('assets/rv_quote.jpg')};`)
   .replace("import SHOP_ORBIT from '../assets/shop_orbit.jpg';", `const SHOP_ORBIT = ${buf('assets/shop_orbit.jpg')};`)
   .replace("import SHOP_ICON from '../assets/shop_icon.png';", `const SHOP_ICON = ${buf('assets/shop_icon.png')};`)
   .replace("import VF_BG from '../assets/vf_bg.jpg';", `const VF_BG = ${buf('assets/vf_bg.jpg')};`)
@@ -30,6 +25,7 @@ const W = (await import(tmp)).default;
 const cases = [
   ['done', { state: 'done', user: '슬레시', server: 'REWORX', months: '3개월', ok: '6개', fail: '0개', time: '약 6분' }],
   ['partial', { state: 'partial', user: '아주아주긴사용자이름입니다요', server: '딸기상점 🍓 공식 커뮤니티 서버 이름이 아주 길어요', months: '1개월', ok: '12개', fail: '2개', time: '1분 23초' }],
+  ['long_srv', { state: 'done', user: 'x', server: 'WWWWWWWWWWWWWWWWWWWWWWWWWWW', months: '12개월', ok: '30개', fail: '0개', time: '1시간 2분' }],
   ['failed', { state: 'failed', user: 'strawberry_user', server: 'Berry Shop', months: '1개월', ok: '0개', fail: '2개', time: '35초' }],
 ];
 const B = (f) => Array.from({ length: 48 }, (_, i) => f(i));
