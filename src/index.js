@@ -19,7 +19,7 @@ import { cmdServerLog, handleServerLog, pruneMsgCache } from './serverlog.js';
 import { cmdDataBackup, handleDataBackup, cronDataBackup, serveDownload, importUpload, makeBackup } from './databackup.js';
 import { handleProfit } from './profit.js';
 import { handleLegal, cmdTerms, legalPage } from './legal.js';
-import { handleBanner, cmdBanner, cronBanners } from './banner.js';
+import { handleBanner, cronBanners } from './banner.js';
 import { handleBoost, handleBoostAdmin, cmdBoost, cronBoost, ensureBoostProduct, BOOST_ON } from './boost.js';
 import { handlePartner, cmdPartnerSettings, cronPartners } from './partner.js';
 import { handleRestock, cronRestock, cronSupply, ensureBundleProduct, ensureNitroProduct, applyPriceChangeOnce } from './restock.js';
@@ -99,7 +99,7 @@ export const COMMANDS = [
     ],
   },
   { name: '이용약관', description: '이용약관 · 개인정보처리방침 링크 패널을 이 채널에 올려요', ...guildOnly },
-  { name: '상단배너', description: '상단배너 현재 가격을 채널에 올려요 (모두에게 보여요)', contexts: [0], integration_types: [0] },
+  { name: '상단배너', description: '이 채널에 상단배너 가격 패널을 올려요 (모두에게 보여요 · 가격 바꾸면 자동 갱신)', ...guildOnly },
   { name: '파트너신청', description: '이 채널에 파트너 신청 패널을 올려요 (조건 표시 · 1시간마다 자동 갱신)', ...guildOnly },
   { name: '파트너설정', description: '파트너 신청 조건 · 로그 · 매일 오후 9시 홍보 글 · 웹후크 프로필 설정', ...guildOnly },
   { name: '입고패널', description: '이 채널에 랜덤장식 자동 입고 패널을 올려요 (관리자용)', ...guildOnly },
@@ -126,7 +126,7 @@ export const COMMANDS = [
   { name: '초대이벤트', description: '초대 이벤트 설정 · 패널 전송 (N명 초대마다 랜덤 장식 지급)', ...guildOnly },
   { name: '임배드생성', description: '제목 · 내용 · 이미지 · 버튼을 넣어 원하는 채널에 전송해요', ...guildOnly },
 ];
-const PUBLIC_COMMANDS = new Set(['리셀러', '상담', '스타일리스트', '상단배너']);
+const PUBLIC_COMMANDS = new Set(['리셀러', '상담', '스타일리스트']);
 const BLOCKABLE = new Set(['vm', 'buy', 'kk', 'bst', 'inv', 'rk', 'chg', 'tk', 'sg']);
 
 const json = (data, status = 200) => Response.json(data, { status });
@@ -212,7 +212,7 @@ async function route(i, env, ctx) {
       case '채팅이벤트': return cmdChatEvent(c);
       case '로그설정': return cmdServerLog(c);
       case '이용약관': return cmdTerms(c);
-      case '상단배너': return cmdBanner(c);
+      case '상단배너': return postPanel(c, 'banner');
       case '부스트설정': return cmdBoost(c);
       case '파트너신청': return postPanel(c, 'partner');
       case '입고패널': return postPanel(c, 'restock');

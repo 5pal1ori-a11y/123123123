@@ -1,7 +1,7 @@
 // 상단배너: 자판기에서 구매 → DM으로 등록(이모지 · 서버명) → 정해진 카테고리에 채널 생성
 // 30일권은 만료 7 · 3 · 1일 전 DM 알림 후 자동 삭제, 영구는 유지
 import {
-  text, sep, container, row, btn, select, channelSelect, input, modal, reply, update, msg, fail, won, ts, now, esc, head, rows,
+  text, sep, container, gallery, row, btn, select, channelSelect, input, modal, reply, update, msg, fail, won, ts, now, esc, head, rows,
 } from './ui.js';
 import { getConfig, setConfig, adminLog } from './store.js';
 import { rest, send, sendDM } from './discord.js';
@@ -195,25 +195,26 @@ async function settingsView(c, asUpdate, note) {
   return asUpdate ? update(view) : reply(view);
 }
 
-// /상단배너: 지금 가격 (자판기 제품 가격 그대로) + 구매 버튼 · 채널 모두에게 보여요
-export async function bannerPriceView(c) {
-  let b = bannerCfg(await getConfig(c.env, c.gid));
-  if (!b.products.d30 || !b.products.perm) b = bannerCfg(await ensureBannerProducts(c.env, c.gid)); // 처음이면 자판기 제품부터 만들어요
-  const price = async (id, def) => (id && (await c.env.DB.prepare('SELECT price FROM products WHERE id = ? AND guild_id = ?').bind(id, c.gid).first())?.price) ?? (id ? null : def);
-  const p30 = await price(b.products.d30, b.price30), pp = await price(b.products.perm, b.pricePerm);
-  const on = (id, p) => id && p != null;
-  return reply(container('sky',
-    text(head('gift', '상단배너 가격', '서버 상단에 내 홍보 채널을 만들어요')),
-    sep(),
-    text(rows([['30일', p30 != null ? won(p30) : '판매 안 함'], ['영구', pp != null ? won(pp) : '판매 안 함']])),
-    text('-# 결제 후 DM의 **상단배너 등록하기**로 이모지와 서버명을 정하면 채널이 생겨요 · 30일권은 만료 7 · 3 · 1일 전에 알려드려요'),
-    text('-# 관리자 설정은 /자판기설정 → 상단배너'),
-    on(b.products.d30, p30) || on(b.products.perm, pp) ? row(on(b.products.d30, p30) ? btn(`bnp:buy:${b.products.d30}`, '30일 구매', 'gift', { style: 3 }) : null, on(b.products.perm, pp) ? btn(`bnp:buy:${b.products.perm}`, '영구 구매', 'gift', { style: 1 }) : null) : null,
-  ), { ephemeral: false });
-}
-
-export async function cmdBanner(c) {
-  return bannerPriceView(c);
+// /상단배너 패널: 지금 가격 이미지 (자판기 제품 가격 그대로 · 이미지 서버 IMG) + 구매 버튼 · 못 그리면 글자로
+export async function bannerPanel(env, gid) {
+  let b = bannerCfg(await getConfig(env, gid));
+  if (!b.products.d30 || !b.products.perm) b = bannerCfg(await ensureBannerProducts(env, gid)); // 처음이면 자판기 제품부터 만들어요
+  const price = async (id) => (id ? (await env.DB.prepare('SELECT price FROM products WHERE id = ? AND guild_id = ?').bind(id, gid).first())?.price ?? null : null);
+  const p30 = await price(b.products.d30), pp = await price(b.products.perm);
+  const buy = row(
+    p30 != null ? btn(`bnp:buy:${b.products.d30}`, '30일 구매', 'cart') : null,
+    pp != null ? btn(`bnp:buy:${b.products.perm}`, '영구 구매', 'cart') : null,
+  );
+  const btns = buy.components.length ? buy : null;
+  if (env.IMG) {
+    try {
+      const r = await env.IMG.fetch('https://img/banner-price', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p30: p30 != null ? won(p30) : null, perm: pp != null ? won(pp) : null }) });
+      if (!r.ok) throw new Error(`img ${r.status}`);
+      const data = new Uint8Array(await r.arrayBuffer());
+      return { view: container('sky', gallery('attachment://banner.png'), btns), files: [{ name: 'banner.png', data, type: 'image/png' }] };
+    } catch (err) { console.log('banner price img', err.message); }
+  }
+  return { view: container('sky', text(head('gift', '상단배너', '서버 맨 위에 내 홍보 채널을 만들어요')), sep(), text(rows([['30일', p30 != null ? won(p30) : '판매 안 함'], ['영구', pp != null ? won(pp) : '판매 안 함']])), btns) };
 }
 
 const int = (v) => parseInt(String(v ?? '').replace(/[,\s원]/g, ''), 10);
@@ -262,6 +263,7 @@ export async function handleBanner(c) {
       await setConfig(env, gid, (cf) => { cf.banner = { ...bannerCfg(cf), prefix, price30: p30, pricePerm: perm }; });
       const cfg = await ensureBannerProducts(env, gid);
       await adminLog(env, cfg, c.uid, '상단배너 설정 변경', `접두사 \`${prefix || '없음'}\` · 30일 ${won(p30)} · 영구 ${won(perm)}`);
+      c.ctx?.waitUntil?.(import('./live.js').then((m) => m.refreshPanels(env, gid, 'banner', cfg)).catch(() => {})); // 올려둔 가격 패널도 바로 갱신
       return settingsView(c, true, '저장했어요 · 자판기 가격도 바뀌었어요');
     }
     if (act === 'del') {

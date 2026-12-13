@@ -99,6 +99,29 @@ ${col('구매자', d.user, 80)}${col('수량', d.qty, 427)}${col('경로', d.sou
 </g></svg>`;
 }
 
+// 상단배너 가격 (도트 다크 · 패널과 같은 모양): 30일 · 영구 두 칸 · 큰 금액
+function bannerPriceSvg(d) {
+  let dots = '';
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 14; c++) { const o = Math.max(0, (c - 2) / 12) * (1 - r / 5) * 0.45; if (o > 0.02) dots += `<circle cx="${740 + c * 40}" cy="${52 + r * 40}" r="${2.5 + o * 4}" fill="#ffffff" fill-opacity="${o.toFixed(2)}"/>`; }
+  const col = (x, lab, v, sub, glow) => {
+    const on = !!clean(v), f = fit(on ? v : '판매 안 함', on ? 76 : 44, 440, 36);
+    return `<text x="${x}" y="470" font-size="26" fill="#7a7a7a" letter-spacing="1">${lab}</text>
+${on && glow ? `<g filter="url(#gl)" opacity=".35"><text x="${x - 3}" y="${on ? 560 : 548}" font-size="${f.z}" fill="#ffffff" letter-spacing="-3">${esc(f.t)}</text></g>` : ''}<text x="${x - 3}" y="${on ? 560 : 548}" font-size="${f.z}" fill="${on ? '#ffffff' : '#4a4a4a'}" letter-spacing="-3">${esc(f.t)}</text>
+<text x="${x}" y="610" font-size="22" fill="#5c5c5c">${sub}</text>`;
+  };
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+<defs><filter id="gl" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="14"/></filter></defs>
+<rect width="1200" height="675" fill="#090909"/>${dots}
+<g font-family="${FAM()}" font-weight="900">
+${brand(80, 62)}
+<text x="80" y="192" font-size="22" fill="#7a7a7a" letter-spacing="5">TOP BANNER</text>
+<text x="76" y="300" font-size="104" fill="#ffffff" letter-spacing="-5">상단배너</text>
+<text x="80" y="352" font-size="26" fill="#6b6b6b">서버 맨 위에 내 홍보 채널을 만들어요</text>
+<rect x="80" y="412" width="1040" height="1.5" fill="#1e1e1e"/><rect x="600" y="440" width="1.5" height="180" fill="#1e1e1e"/>
+${col(80, '30일', d.p30, '만료 7 · 3 · 1일 전에 알려드려요', false)}${col(640, '영구', d.perm, '기간 제한 없이 계속 유지돼요', true)}
+</g></svg>`;
+}
+
 // 재고 현황 (흑백 · 도트 · 상자 없이 목록형): 카테고리별 2열 · 점(재고 있음 = 빛나는 흰 점 · 즉시 발급 등 = 빈 원 · 품절 = 흐린 점 + 취소선)
 function stockSvg(d) {
   b64cache.ap ||= toB64(AP_WHITE);
@@ -504,12 +527,12 @@ export default {
       const d = await request.json().catch(() => ({}));
       return new Response(await shopGif(d), { headers: { 'content-type': 'image/gif', 'cache-control': 'no-store' } });
     }
-    const kind = { '/queue': 'queue', '/status': 'status', '/stock': 'stock', '/boost-log': 'boost', '/purchase-log': 'buy', '/welcome': 'welcome', '/review': 'review', '/shop-banner': 'shop', '/verify-banner': 'verify' }[url.pathname];
+    const kind = { '/queue': 'queue', '/status': 'status', '/stock': 'stock', '/boost-log': 'boost', '/purchase-log': 'buy', '/welcome': 'welcome', '/review': 'review', '/shop-banner': 'shop', '/verify-banner': 'verify', '/banner-price': 'bprice' }[url.pathname];
     if (request.method !== 'POST' || !kind) return new Response('not found', { status: 404 });
     ready ||= initWasm(wasm);
     await ready;
     const d = await request.json().catch(() => ({}));
-    const r = new Resvg(kind === 'welcome' ? await welcomeSvg(d) : kind === 'review' ? await reviewSvg(d) : kind === 'shop' ? await shopSvg(d) : kind === 'verify' ? await verifySvg(d) : kind === 'stock' ? stockSvg(d) : kind === 'status' ? statusSvg(d) : kind === 'queue' ? queueSvg(d) : kind === 'buy' ? buySvg(d) : boostSvg(d), { font: { fontBuffers: [new Uint8Array(FONT)], defaultFontFamily: SLOTS.family || 'Pretendard', loadSystemFonts: false }, fitTo: { mode: 'original' } });
+    const r = new Resvg(kind === 'welcome' ? await welcomeSvg(d) : kind === 'review' ? await reviewSvg(d) : kind === 'shop' ? await shopSvg(d) : kind === 'verify' ? await verifySvg(d) : kind === 'stock' ? stockSvg(d) : kind === 'status' ? statusSvg(d) : kind === 'queue' ? queueSvg(d) : kind === 'bprice' ? bannerPriceSvg(d) : kind === 'buy' ? buySvg(d) : boostSvg(d), { font: { fontBuffers: [new Uint8Array(FONT)], defaultFontFamily: SLOTS.family || 'Pretendard', loadSystemFonts: false }, fitTo: { mode: 'original' } });
     const im = r.render();
     const png = im.asPng();
     im.free(); r.free(); // 메모리에서 바로 지워요
