@@ -428,13 +428,8 @@ async function setup(request, env) {
   const cb = `${url.origin}/auth/callback`;
   log.push((app.redirect_uris || []).includes(cb) ? `웹 로그인 Redirect 등록됨: ${cb}` : `웹 로그인 Redirect 미등록 (개발자 포털 OAuth2 → Redirects 에 추가): ${cb}`);
 
-  // 명령어는 바뀌었을 때만 등록 (반복 등록하면 디스코드 횟수 제한에 걸려요)
-  const cmdSig = JSON.stringify(COMMANDS);
-  if ((await kvGet(env, 'commands_sig')) !== cmdSig) {
-    const cmds = await rest(env, 'PUT', `/applications/${env.DISCORD_APPLICATION_ID}/commands`, COMMANDS);
-    await kvSet(env, 'commands_sig', cmdSig);
-    log.push(`명령어 ${cmds.length}개 등록`);
-  } else log.push(`명령어 ${COMMANDS.length}개 이미 등록됨`);
+  const n = await syncCommands(env);
+  log.push(n ? `명령어 ${n}개 등록` : `명령어 ${COMMANDS.length}개 이미 등록됨`);
 
   const existing = (await rest(env, 'GET', `/applications/${env.DISCORD_APPLICATION_ID}/emojis`)).items || [];
   const have = new Map(existing.map((x) => [x.name, x.id]));
@@ -495,6 +490,14 @@ function secure(res) {
     r.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
   }
   return r;
+}
+// 명령어는 바뀌었을 때만 등록 (반복 등록하면 디스코드 횟수 제한에 걸려요) · /setup 과 크론(배포 뒤 자동)에서 불러요
+async function syncCommands(env) {
+  const cmdSig = JSON.stringify(COMMANDS);
+  if ((await kvGet(env, 'commands_sig')) === cmdSig) return 0;
+  const cmds = await rest(env, 'PUT', `/applications/${env.DISCORD_APPLICATION_ID}/commands`, COMMANDS);
+  await kvSet(env, 'commands_sig', cmdSig);
+  return cmds.length;
 }
 // 관리 키 비교 (길이 · 내용 노출 없는 비교)
 export function keyOk(env, given) {
@@ -608,6 +611,7 @@ const handler = {
       if (!baseUrl(env)) setBase(await kvGet(env, 'base'));
       const stub = env.GATEWAY.get(env.GATEWAY.idFromName('main'));
       await stub.fetch('https://gateway/ensure').catch((err) => console.log('gateway ping', err.message));
+      if (env.DISCORD_APPLICATION_ID) await syncCommands(env).catch((err) => console.log('commands', err.message)); // 새 명령어는 배포 뒤 1분 안에 자동 등록
       await cronGuard(env, new Date(event.scheduledTime || Date.now())).catch((err) => console.log('guard', err.message));
       await cronAudit(env, new Date(event.scheduledTime || Date.now())).catch((err) => console.log('audit', err.message));
       await cronDataBackup(env, new Date(event.scheduledTime || Date.now())).catch((err) => console.log('data backup', err.message));

@@ -345,6 +345,16 @@ await worker.fetch(new Request('https://deco.test/health'), env, ctx);
 const s = await worker.fetch(new Request('https://deco.test/setup?key=k'), env, ctx);
 await QDB.prepare("INSERT OR IGNORE INTO kv (k, v) VALUES ('mig:price:20261206', '[]')").run();
 expect(s.status === 200 && (await s.text()).includes('명령어 32개 등록'), '/setup 명령어 등록');
+{ // 명령어가 바뀌면 크론이 알아서 다시 등록 (setup 키 없이)
+  await QDB.prepare("UPDATE kv SET v = 'old' WHERE k = 'commands_sig'").run();
+  calls.length = 0;
+  await worker.scheduled({ scheduledTime: Date.UTC(2026, 11, 5, 10, 1) }, env, ctx); await flush();
+  const put1 = calls.filter((c) => c.method === 'PUT' && /\/applications\/[^/]+\/commands$/.test(c.path));
+  calls.length = 0;
+  await worker.scheduled({ scheduledTime: Date.UTC(2026, 11, 5, 10, 2) }, env, ctx); await flush();
+  const put2 = calls.filter((c) => c.method === 'PUT' && /\/applications\/[^/]+\/commands$/.test(c.path));
+  expect(put1.length === 1 && put1[0].body.some((x) => x.name === '서버상태') && put2.length === 0, '명령어가 바뀌면 크론이 한 번만 자동 등록');
+}
 for (let k = 0; k < 4; k++) await worker.fetch(new Request('https://deco.test/setup?key=k'), env, ctx);
 const emo = await QDB.prepare('SELECT COUNT(*) n FROM app_emojis').first();
 expect(emo.n === 48, '이모지 48개 업로드', emo);
