@@ -38,6 +38,7 @@ cases.push(['status', { overall: '모두 정상이에요', ok: true, when: '12.1
   { name: '디스코드 봇', ok: true, sub: '온라인  14ms', pct: '99.7%', bars: B((i) => (i < 9 ? -1 : i === 30 ? 0 : 1)) },
   { name: '데이터베이스', ok: true, sub: '온라인  170ms', pct: '100%', bars: B((i) => (i < 9 ? -1 : 1)) },
   { name: '이미지 서버', ok: false, sub: '오프라인  8000ms', pct: '96.4%', bars: B((i) => (i < 9 ? -1 : i > 45 ? 0 : 1)) }] }, 'status']);
+cases.push(['queue', { open: 5, active: 2, est: '약 15분', per: 5, waiting: [12, 7, 3] }, 'queue'], ['queue_empty', { open: 1, active: 1, est: '바로 상담 가능', per: 5, waiting: [] }, 'queue'], ['queue_many', { open: 14, active: 2, est: '약 60분', per: 5, waiting: [95, 60, 41, 30, 22, 18, 12, 9, 5, 3, 2, 1] }, 'queue']);
 cases.push(['stock', { sum: [{ t: '판매 중 9', on: true }, { t: '품절 2' }], groups: [
   { name: 'DISCORD', items: [{ name: '선택장식', price: '1,900원~', badge: '골라서 구매', kind: 'info' }, { name: '랜덤장식', price: '7,000원', badge: '즉시 발급', kind: 'info' }, { name: '랜덤번들', price: '4,500원', badge: '12개', kind: 'on' }, { name: '니트로', price: '7,000원', badge: '16개', kind: 'on' }, { name: '상단배너 30일', price: '3,000원', badge: '즉시 발급', kind: 'info' }] },
   { name: '서버 부스트', items: [{ name: '서버 부스트 1개월', price: '500원', badge: '86개', kind: 'on' }, { name: '서버 부스트 3개월', price: '800원', badge: '품절', kind: 'out' }] },

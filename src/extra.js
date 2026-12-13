@@ -42,9 +42,31 @@ export function queuePanel(env, q) {
   );
 }
 
+// 이미지 대기 현황 (aplus-deco-img Worker) · 못 만들면 글자 패널 · { view, files } 로 돌려줘요
+export async function queuePanelImg(env, q) {
+  if (env.IMG) {
+    try {
+      const r = await env.IMG.fetch('https://img/queue', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+        open: q.open, active: q.active, per: MIN_PER_PERSON, est: q.waiting.length ? `약 ${q.waiting.length * MIN_PER_PERSON}분` : '바로 상담 가능',
+        waiting: q.waiting.map((t) => Math.floor((now() - t.created_at) / 60)) }) });
+      if (!r.ok) throw new Error(`img ${r.status}`);
+      const data = new Uint8Array(await r.arrayBuffer());
+      return { view: container('blue',
+        gallery('attachment://queue.png'),
+        text(`-# 마지막 갱신 ${ts(now(), 'R')} · 문의가 생기거나 끝나면 자동으로 바뀌어요`),
+        row(btn('q:mine', '내 문의 확인', 'eye'), btn('q:refresh', '새로고침', 'clock')),
+      ), files: [{ name: 'queue.png', data, type: 'image/png' }] };
+    } catch (err) { console.log('queue img', err.message); }
+  }
+  return { view: queuePanel(env, q) };
+}
+
 const queueView = async (c, asUpdate) => {
-  const view = queuePanel(c.env, await queueData(c.env, c.gid));
-  return asUpdate ? update(view) : reply(view);
+  const q = await queueData(c.env, c.gid);
+  if (!asUpdate) return reply(queuePanel(c.env, q));
+  const b = await queuePanelImg(c.env, q);
+  if (b.files) return c.defer(async () => ({ ...msg(b.view), _files: b.files }));
+  return update(b.view);
 };
 
 async function myQueue(c) {

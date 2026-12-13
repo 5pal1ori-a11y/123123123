@@ -7,6 +7,7 @@
 // POST /verify-banner { decos: [장식 그림 주소…] } → image/png (인증 화면 · 흩어진 실제 장식)
 // POST /stock { sum: [{ t, on }], groups: [{ name, items: [{ name, price, badge, kind: on|info|out }] }] } → image/png (재고 현황 · 흑백 카드)
 // POST /status { overall, ok, when, rows: [{ name, ok, sub, pct, bars: [1|0|-1 × 48] }] } → image/png (서버 상태)
+// POST /queue { open, active, est, per, waiting: [분…] } → image/png (대기 현황)
 // POST /review { stars, text, name, product, date, avatar } → image/png (따옴표형)
 // POST /welcome { style: center|side|card, name, count, date, avatar, deco, bg: [장식 그림 주소…] } → image/png (실제 디스코드 장식 그림을 받아서 그려요)
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
@@ -171,6 +172,58 @@ function statusSvg(d) {
 <text x="${W - X}" y="${186 + ov.z * 0.36}" font-size="${ov.z}" text-anchor="end" fill="#ffffff" letter-spacing="-0.8">${esc(ov.t)}</text>
 <text x="${W - X}" y="232" font-size="19" text-anchor="end" fill="#6b6b6b">${esc(clean(d.when || ''))}</text>
 <rect x="${X}" y="262" width="${W - X * 2}" height="1.5" fill="#1e1e1e"/>
+${body}</g></svg>`;
+}
+
+// 대기 현황 (흑백 · 도트): 큰 숫자 4개 + 대기 순서(동그라미 · 기다린 시간)
+function queueSvg(d) {
+  b64cache.ap ||= toB64(AP_WHITE);
+  const W = 1200, X = 90;
+  const wait = (Array.isArray(d.waiting) ? d.waiting : []).map((m) => Math.max(0, Number(m) || 0));
+  const num = (v) => String(Math.max(0, Number(v) || 0));
+  const stats = [['대기 중', num(wait.length), '명', true], ['상담 중', num(d.active), '건'], ['열린 문의', num(d.open), '건'], ['예상 대기', d.est || '-', '']];
+  const SW = (W - X * 2) / 4;
+  let body = '';
+  stats.forEach(([lab, v, unit, hi], i) => {
+    const x = X + i * SW;
+    body += `<text x="${x}" y="318" font-size="22" fill="#7a7a7a" letter-spacing="2">${esc(lab)}</text>`;
+    const big = fit(v, unit ? 76 : 44, SW - 30 - (unit ? 40 : 0), 28);
+    const vw = widthOf(big.t, big.z) * 0.72;
+    body += `<text x="${x - 2}" y="${unit ? 400 : 392}" font-size="${big.z}" fill="${hi ? '#ffffff' : '#d4d4d4'}" letter-spacing="-2.5">${esc(big.t)}</text>`;
+    if (unit) body += `<text x="${x + vw + 8}" y="400" font-size="28" fill="#6b6b6b">${unit}</text>`;
+    if (i) body += `<rect x="${x - 24}" y="292" width="1.5" height="118" fill="#1e1e1e"/>`;
+  });
+  body += `<rect x="${X}" y="452" width="${W - X * 2}" height="1.5" fill="#1e1e1e"/><text x="${X}" y="506" font-size="22" fill="#7a7a7a" letter-spacing="2">대기 순서</text>`;
+  let y = 540;
+  if (!wait.length) {
+    body += `<circle cx="${X + 14}" cy="${y + 36}" r="14" fill="#34d399" fill-opacity=".18"/><circle cx="${X + 14}" cy="${y + 36}" r="7" fill="#34d399"/><text x="${X + 44}" y="${y + 47}" font-size="32" fill="#ffffff" letter-spacing="-0.8">지금은 기다리지 않고 바로 상담할 수 있어요</text>`;
+    y += 90;
+  } else {
+    const shown = wait.slice(0, 10), C = (W - X * 2) / 10;
+    shown.forEach((m, i) => {
+      const cx = X + C * i + C / 2 - 8, cy = y + 46, first = i === 0;
+      if (i < shown.length - 1) body += `<rect x="${cx + 36}" y="${cy - 1}" width="${C - 72}" height="2" fill="#262626"/>`;
+      body += first ? `<circle cx="${cx}" cy="${cy}" r="44" fill="#ffffff" fill-opacity=".1"/><circle cx="${cx}" cy="${cy}" r="34" fill="#ffffff"/>`
+        : `<circle cx="${cx}" cy="${cy}" r="33" fill="none" stroke="#5a5a5a" stroke-width="2.5"/>`;
+      body += `<text x="${cx}" y="${cy + 11}" font-size="30" text-anchor="middle" fill="${first ? '#0a0a0a' : '#d4d4d4'}">${i + 1}</text>`;
+      body += `<text x="${cx}" y="${cy + 80}" font-size="20" text-anchor="middle" fill="${first ? '#ffffff' : '#6b6b6b'}">${first ? '다음 차례' : `${m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간`}째`}</text>`;
+    });
+    if (wait.length > 10) body += `<text x="${W - X}" y="${y + 176}" font-size="20" text-anchor="end" fill="#6b6b6b">외 ${wait.length - 10}명 더 기다리는 중</text>`;
+    y += wait.length > 10 ? 200 : 170;
+  }
+  const H = y + 40;
+  let dots = '';
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 14; c++) { const o = Math.max(0, (c - 2) / 12) * (1 - r / 4) * 0.45; if (o > 0.02) dots += `<circle cx="${620 + c * 40}" cy="${50 + r * 40}" r="${2.5 + o * 4}" fill="#ffffff" fill-opacity="${o.toFixed(2)}"/>`; }
+  const per = fit(`1명당 약 ${num(d.per)}분 기준`, 20, 400, 16);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<rect width="${W}" height="${H}" fill="#090909"/>${dots}
+<image href="data:image/png;base64,${b64cache.ap}" x="${X}" y="62" width="64" height="34" preserveAspectRatio="xMinYMid meet"/>
+<g font-family="${SLOTS.family || 'Pretendard'}" font-weight="900">
+<text x="${X + 76}" y="89" font-size="28" fill="#ffffff" letter-spacing="-0.3">A+ DECO</text>
+<text x="${X}" y="148" font-size="22" fill="#7a7a7a" letter-spacing="5">QUEUE</text>
+<text x="${X - 2}" y="214" font-size="72" fill="#ffffff" letter-spacing="-3">대기 현황</text>
+<text x="${W - X}" y="214" font-size="${per.z}" text-anchor="end" fill="#6b6b6b">${esc(per.t)}</text>
+<rect x="${X}" y="250" width="${W - X * 2}" height="1.5" fill="#1e1e1e"/>
 ${body}</g></svg>`;
 }
 
@@ -433,12 +486,12 @@ export default {
       const d = await request.json().catch(() => ({}));
       return new Response(await shopGif(d), { headers: { 'content-type': 'image/gif', 'cache-control': 'no-store' } });
     }
-    const kind = { '/status': 'status', '/stock': 'stock', '/boost-log': 'boost', '/purchase-log': 'buy', '/welcome': 'welcome', '/review': 'review', '/shop-banner': 'shop', '/verify-banner': 'verify' }[url.pathname];
+    const kind = { '/queue': 'queue', '/status': 'status', '/stock': 'stock', '/boost-log': 'boost', '/purchase-log': 'buy', '/welcome': 'welcome', '/review': 'review', '/shop-banner': 'shop', '/verify-banner': 'verify' }[url.pathname];
     if (request.method !== 'POST' || !kind) return new Response('not found', { status: 404 });
     ready ||= initWasm(wasm);
     await ready;
     const d = await request.json().catch(() => ({}));
-    const r = new Resvg(kind === 'welcome' ? await welcomeSvg(d) : kind === 'review' ? await reviewSvg(d) : kind === 'shop' ? await shopSvg(d) : kind === 'verify' ? await verifySvg(d) : kind === 'stock' ? stockSvg(d) : kind === 'status' ? statusSvg(d) : kind === 'buy' ? buySvg(d) : boostSvg(d), { font: { fontBuffers: [new Uint8Array(FONT)], defaultFontFamily: SLOTS.family || 'Pretendard', loadSystemFonts: false }, fitTo: { mode: 'original' } });
+    const r = new Resvg(kind === 'welcome' ? await welcomeSvg(d) : kind === 'review' ? await reviewSvg(d) : kind === 'shop' ? await shopSvg(d) : kind === 'verify' ? await verifySvg(d) : kind === 'stock' ? stockSvg(d) : kind === 'status' ? statusSvg(d) : kind === 'queue' ? queueSvg(d) : kind === 'buy' ? buySvg(d) : boostSvg(d), { font: { fontBuffers: [new Uint8Array(FONT)], defaultFontFamily: SLOTS.family || 'Pretendard', loadSystemFonts: false }, fitTo: { mode: 'original' } });
     const im = r.render();
     const png = im.asPng();
     im.free(); r.free(); // 메모리에서 바로 지워요

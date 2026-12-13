@@ -2,7 +2,7 @@
 import { img, text, sep, gallery, container, row, btn, msg, reply, ok, won, ts, now, esc, head, rows } from './ui.js';
 import { getConfig, setConfig } from './store.js';
 import { rest, send } from './discord.js';
-import { queueData, queuePanel } from './extra.js';
+import { queueData, queuePanelImg } from './extra.js';
 import { kkPid } from './kk.js';
 import { partnerPanel } from './partner.js';
 import { restockPanel, restockCfg, bundleCfg, nitroCfg } from './restock.js';
@@ -108,7 +108,7 @@ async function rankPanel(env, gid) {
 }
 
 export const PANELS = {
-  queue: { every: 10, label: '대기 현황', build: async (env, gid) => queuePanel(env, await queueData(env, gid)) },
+  queue: { every: 10, label: '대기 현황', build: async (env, gid) => queuePanelImg(env, await queueData(env, gid)) },
   stock: { every: 3, label: '재고 현황', build: stockPanel },
   rank: { every: 60, label: '구매 랭킹', build: rankPanel },
   partner: { every: 60, label: '파트너 신청', build: partnerPanel },

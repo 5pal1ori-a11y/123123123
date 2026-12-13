@@ -560,6 +560,17 @@ r = await click('q:mine', { user: qb });
 expect(textOf(r).includes('대기 2번째') && textOf(r).includes('약 10분'), '내 문의 순번', r);
 r = await click('q:mine', { user: qa });
 expect(textOf(r).includes('곧 시작'), '1번째는 곧 시작');
+{ // 대기 현황 이미지 (새로고침 · 패널 갱신)
+  let QREQ = null;
+  env.IMG = { fetch: async (u, init) => { if (u.endsWith('/queue')) QREQ = JSON.parse(init.body); return new Response(new Uint8Array([137, 80, 78, 71]), { headers: { 'content-type': 'image/png' } }); } };
+  r = await click('q:refresh'); await flush();
+  const ed = lastCall((c) => c.method === 'PATCH' && /messages\/@original/.test(c.path));
+  expect(r.type === 6 && QREQ?.waiting?.length === 2 && QREQ.est === '약 20분' && QREQ.open === 2 && ed?.files?.[0]?.name === 'queue.png' && textOf(ed.body).includes('attachment://queue.png'), '대기 현황 이미지 (대기 2명 · 예상 20분 · 첨부)', QREQ);
+  env.IMG = { fetch: async () => new Response('x', { status: 500 }) };
+  r = await click('q:refresh');
+  expect(r.type === 7 && textOf(r).includes('대기 중'), '이미지를 못 만들면 글자 대기 현황');
+  delete env.IMG;
+}
 await QDB.prepare("UPDATE tickets SET channel_id = 'tq_a' WHERE user_id = ?").bind(qa.id).run();
 r = await click('tk:claim', { channel: 'tq_a', user: ADMIN, admin: true });
 const qPatch = lastCall((c) => c.method === 'PATCH' && c.path.startsWith('/channels/queue_ch/messages/'));
