@@ -344,7 +344,7 @@ console.log('setup');
 await worker.fetch(new Request('https://deco.test/health'), env, ctx);
 const s = await worker.fetch(new Request('https://deco.test/setup?key=k'), env, ctx);
 await QDB.prepare("INSERT OR IGNORE INTO kv (k, v) VALUES ('mig:price:20261206', '[]')").run();
-expect(s.status === 200 && (await s.text()).includes('명령어 33개 등록'), '/setup 명령어 등록');
+expect(s.status === 200 && (await s.text()).includes('명령어 34개 등록'), '/setup 명령어 등록');
 { // 명령어가 바뀌면 크론이 알아서 다시 등록 (setup 키 없이)
   await QDB.prepare("UPDATE kv SET v = 'old' WHERE k = 'commands_sig'").run();
   calls.length = 0;
@@ -600,6 +600,26 @@ r = await submit('sg:rm:1', { answer: '다음 주에 만들게요' }, { user: AD
 const sgDm = lastCall((c) => c.path === `/channels/dm_${USER.id}/messages`);
 expect(textOf(sgDm.body).includes('다음 주에 만들게요') && !textOf(sgDm.body).includes(ADMIN.id) && !textOf(sgDm.body).includes('admin'), '답장 DM (관리자 비공개)', sgDm.body);
 expect(r.type === 7 && textOf(r).includes('답변 1회'), '건의 카드 갱신');
+expect(textOf(sgMsg.body).includes('sg:ban:1'), '건의 카드에 작성자 밴 버튼');
+r = await click('sg:ban:1');
+expect(textOf(r).includes('관리자만'), '작성자 밴은 관리자만');
+r = await cmd('건의작성자밴', [{ name: '번호', type: 4, value: 1 }], { admin: false });
+expect(textOf(r).includes('관리자만'), '/건의작성자밴 관리자만');
+r = await cmd('건의작성자밴', [{ name: '번호', type: 4, value: 999 }], { user: ADMIN });
+expect(textOf(r).includes('찾을 수 없어요'), '없는 번호');
+r = await cmd('건의작성자밴', [{ name: '번호', type: 4, value: 1 }, { name: '사유', type: 3, value: '욕설' }], { user: ADMIN });
+{
+  const ban = lastCall((c) => c.method === 'PUT' && c.path === `/guilds/g1/bans/${USER.id}`);
+  const ed = lastCall((c) => c.method === 'PATCH' && c.path.startsWith('/channels/suggest_ch/messages/'));
+  expect(ban && !/#1/.test(JSON.stringify(ban)) && textOf(r).includes('작성자를 밴했어요') && !textOf(r).includes(USER.id) && !textOf(r).includes('user1'), '/건의작성자밴 1 → 밴 (답장에 작성자 안 보임 · 밴 사유에 번호 없음)', ban);
+  expect(ed && textOf(ed.body).includes('작성자 밴됨') && !textOf(ed.body).includes(USER.id) && !textOf(ed.body).includes('sg:ban'), '건의 메시지 → 밴됨 표시 (버튼 없음 · 작성자 안 보임)', ed?.body);
+  const al = calls.filter((c) => String(textOf(c.body)).includes('익명 건의 작성자 밴')).pop();
+  expect(!al || !String(textOf(al.body)).includes(USER.id), '관리자 로그에도 작성자 안 보임');
+}
+r = await click('sg:ban:1', { user: ADMIN, admin: true });
+expect(r.type === 9, '버튼 → 사유 모달');
+r = await submit('sg:banm:1', { reason: '' }, { user: ADMIN, admin: true });
+expect(r.type === 7 && textOf(r).includes('작성자를 밴했어요') && !textOf(r).includes(USER.id), '모달 → 밴 · 카드 바뀜');
 
 console.log('임배드 생성');
 r = await cmd('임배드생성');

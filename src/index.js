@@ -5,7 +5,7 @@ import { handleVending, cmdVending, cmdVendingSettings } from './vending.js';
 import { handleCharge, handleDeposit, expireCharges } from './charge.js';
 import { handleTicket, cmdTicketSettings } from './ticket.js';
 import { handleCommunity, cmdWelcome, cmdVerifySettings } from './community.js';
-import { handleExtra, cmdSuggest, cmdEmbed } from './extra.js';
+import { handleExtra, cmdSuggest, cmdSuggestBan, cmdEmbed } from './extra.js';
 import { handleLive, postPanel, cronPanels } from './live.js';
 import { handleKK, cronKK, ensureKKProduct } from './kk.js';
 import { handleInvite, cmdInvite, cronInvites } from './invite.js';
@@ -115,6 +115,10 @@ export const COMMANDS = [
     options: [{ type: 3, name: '마감', description: '예) 2027/1/1 또는 2027/1/1 21:00 (한국 시간 · 날짜만 쓰면 그날 끝까지)', required: true, max_length: 20 }],
   },
   {
+    name: '건의작성자밴', description: '익명 건의를 보낸 사람을 밴해요 (누구인지는 보여주지 않아요 · 관리자)', ...guildOnly,
+    options: [{ type: 4, name: '번호', description: '익명 건의 번호 (예: 5)', required: true, min_value: 1 }, { type: 3, name: '사유', description: '밴 사유 (예: 욕설)', required: false, max_length: 200 }],
+  },
+  {
     name: '초대수조정', description: '진행 중인 초대 랭킹에서 한 사람의 초대 수를 정해요 (관리자)', ...guildOnly,
     options: [{ type: 6, name: '유저', description: '초대 수를 바꿀 사람', required: true }, { type: 4, name: '초대수', description: '바꿀 초대 수 (예: 19)', required: true, min_value: 0, max_value: 100000 }],
   },
@@ -204,6 +208,7 @@ async function route(i, env, ctx) {
       case '템플릿': { const k = c.i.data.options?.find((o) => o.name === '상품')?.value; return postPanel(c, ['kk', 'rdeco', 'rbundle', 'nitro', 'boost'].includes(k) ? `tpl_${k}` : 'tpl_kk'); }
       case '구매랭킹': return postPanel(c, 'rank');
       case '익명건의함': return cmdSuggest(c);
+      case '건의작성자밴': return cmdSuggestBan(c);
       case '임배드생성': return cmdEmbed(c);
       case '추첨': return cmdGiveaway(c);
       case '초대이벤트': return cmdInvite(c);

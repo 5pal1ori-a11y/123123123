@@ -115,15 +115,48 @@ export async function cmdSuggest(c) {
   return reply(ok(`건의는 <#${ch}> 로 전달돼요`, '건의함 패널을 올렸어요'));
 }
 
-function suggestCard(s, extra = []) {
+function suggestCard(s, extra = [], banned = false) {
+  if (banned) {
+    return container('red',
+      text(head('cross', `익명 건의 #${s.id}`, '작성자를 밴했어요')),
+      sep(),
+      text(`> ${esc(s.content).replace(/\n/g, '\n> ')}`),
+      text(`-# ${ts(s.created_at)} · 작성자 밴됨 (누구인지는 표시하지 않아요)`),
+    );
+  }
   return container(s.replies ? 'mint' : 'lav',
     text(head('mail', `익명 건의 #${s.id}`, s.title ? esc(s.title) : '제목 없음')),
     sep(),
     text(`> ${esc(s.content).replace(/\n/g, '\n> ')}`),
     ...extra,
     text(`-# ${ts(s.created_at)}${s.replies ? ` · 답변 ${s.replies}회` : ' · 답변 대기'}`),
-    row(btn(`sg:r:${s.id}`, s.replies ? '추가 답장' : '답장하기', 'reply')),
+    row(btn(`sg:r:${s.id}`, s.replies ? '추가 답장' : '답장하기', 'reply'), btn(`sg:ban:${s.id}`, '작성자 밴', 'cross', { style: 4 })),
   );
+}
+
+// 익명 건의 작성자 밴: 누구인지 보여주지 않고 봇이 바로 밴해요 (욕설 · 도배 대응)
+async function banSuggester(c, id, reason) {
+  const { env, gid } = c;
+  const s = await env.DB.prepare('SELECT * FROM suggestions WHERE id = ? AND guild_id = ?').bind(id, gid).first();
+  if (!s) return { err: `익명 건의 #${id}를 찾을 수 없어요` };
+  if (s.user_id === c.uid) return { err: '본인이 쓴 건의예요' };
+  try {
+    await rest(env, 'PUT', `/guilds/${gid}/bans/${s.user_id}`, { delete_message_seconds: 0 }, { reason: `익명 건의함 규칙 위반${reason ? ` · ${reason}` : ''}`.slice(0, 500) });
+  } catch (err) {
+    return { err: err.status === 403 ? '봇이 이 사람을 밴할 수 없어요 (봇 역할이 더 낮거나 서버 주인 · 밴 권한 없음)' : '밴하지 못했어요. 잠시 후 다시 시도해주세요' };
+  }
+  if (s.channel_id && s.message_id) await rest(env, 'PATCH', `/channels/${s.channel_id}/messages/${s.message_id}`, msg(suggestCard(s, [], true))).catch(() => {});
+  const cfg = await getConfig(env, gid);
+  await adminLog(env, cfg, c.uid, '익명 건의 작성자 밴', `익명 건의 #${id}${reason ? ` · ${esc(reason)}` : ''} (작성자는 표시하지 않아요)`).catch(() => {});
+  return { s };
+}
+
+// /건의작성자밴 번호 [사유]
+export async function cmdSuggestBan(c) {
+  const o = (k) => c.i.data.options?.find((x) => x.name === k)?.value;
+  const r = await banSuggester(c, parseInt(o('번호'), 10), String(o('사유') || '').trim());
+  if (r.err) return reply(fail(r.err));
+  return reply(ok('누구인지는 표시하지 않아요 · 건의 메시지도 밴됨으로 바뀌었어요', `익명 건의 #${r.s.id} 작성자를 밴했어요`));
 }
 
 async function suggestSubmit(c) {
@@ -315,6 +348,16 @@ export async function handleExtra(c) {
     if (act === 'rm') {
       if (!c.admin) return reply(fail('관리자만 답장할 수 있어요'));
       return suggestReplySubmit(c, parseInt(a1, 10));
+    }
+    if (act === 'ban') {
+      if (!c.admin) return reply(fail('관리자만 사용할 수 있어요'));
+      return modal(`sg:banm:${a1}`, `익명 건의 #${a1} 작성자 밴`, input('reason', '사유 (밴 기록에 남아요 · 누구인지는 안 보여요)', { required: false, max: 200, placeholder: '예) 욕설' }));
+    }
+    if (act === 'banm') {
+      if (!c.admin) return reply(fail('관리자만 사용할 수 있어요'));
+      const r = await banSuggester(c, parseInt(a1, 10), String(c.fields.reason || '').trim());
+      if (r.err) return reply(fail(r.err));
+      return update(suggestCard(r.s, [], true));
     }
   }
   if (ns === 'emb') {
