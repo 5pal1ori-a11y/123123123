@@ -195,9 +195,10 @@ async function settingsView(c, asUpdate, note) {
   return asUpdate ? update(view) : reply(view);
 }
 
-// 손님용 /상단배너: 지금 가격 (자판기 제품 가격 그대로) + 구매 버튼
+// /상단배너: 지금 가격 (자판기 제품 가격 그대로) + 구매 버튼 · 채널 모두에게 보여요
 export async function bannerPriceView(c) {
-  const b = bannerCfg(await getConfig(c.env, c.gid));
+  let b = bannerCfg(await getConfig(c.env, c.gid));
+  if (!b.products.d30 || !b.products.perm) b = bannerCfg(await ensureBannerProducts(c.env, c.gid)); // 처음이면 자판기 제품부터 만들어요
   const price = async (id, def) => (id && (await c.env.DB.prepare('SELECT price FROM products WHERE id = ? AND guild_id = ?').bind(id, c.gid).first())?.price) ?? (id ? null : def);
   const p30 = await price(b.products.d30, b.price30), pp = await price(b.products.perm, b.pricePerm);
   const on = (id, p) => id && p != null;
@@ -206,14 +207,13 @@ export async function bannerPriceView(c) {
     sep(),
     text(rows([['30일', p30 != null ? won(p30) : '판매 안 함'], ['영구', pp != null ? won(pp) : '판매 안 함']])),
     text('-# 결제 후 DM의 **상단배너 등록하기**로 이모지와 서버명을 정하면 채널이 생겨요 · 30일권은 만료 7 · 3 · 1일 전에 알려드려요'),
-    on(b.products.d30, p30) || on(b.products.perm, pp) ? row(on(b.products.d30, p30) ? btn(`buy:prod:${b.products.d30}`, '30일 구매', 'gift', { style: 3 }) : null, on(b.products.perm, pp) ? btn(`buy:prod:${b.products.perm}`, '영구 구매', 'gift', { style: 1 }) : null) : null,
-  ));
+    text('-# 관리자 설정은 /자판기설정 → 상단배너'),
+    on(b.products.d30, p30) || on(b.products.perm, pp) ? row(on(b.products.d30, p30) ? btn(`bnp:buy:${b.products.d30}`, '30일 구매', 'gift', { style: 3 }) : null, on(b.products.perm, pp) ? btn(`bnp:buy:${b.products.perm}`, '영구 구매', 'gift', { style: 1 }) : null) : null,
+  ), { ephemeral: false });
 }
 
 export async function cmdBanner(c) {
-  if (!c.admin) return bannerPriceView(c);
-  await ensureBannerProducts(c.env, c.gid);
-  return settingsView(c, false);
+  return bannerPriceView(c);
 }
 
 const int = (v) => parseInt(String(v ?? '').replace(/[,\s원]/g, ''), 10);
@@ -221,6 +221,11 @@ const int = (v) => parseInt(String(v ?? '').replace(/[,\s원]/g, ''), 10);
 export async function handleBanner(c) {
   const [ns, act, a1, a2, a3] = c.args;
   const { env } = c;
+  if (ns === 'bnp' && act === 'buy') { // 공개 가격 카드의 구매 버튼: 누른 사람에게만 보이는 새 구매 창 (공개 카드는 그대로)
+    const { handleVending } = await import('./vending.js');
+    const r = await handleVending({ ...c, args: ['buy', 'prod', a1] });
+    return r?.type === 7 ? { type: 4, data: { ...r.data, flags: (r.data.flags || 0) | 64 } } : r;
+  }
   if (ns === 'bn') { // DM에서도 동작 (gid는 버튼에 포함)
     const gid = a1, id = int(a2);
     if (act === 'reg') {

@@ -99,7 +99,7 @@ export const COMMANDS = [
     ],
   },
   { name: '이용약관', description: '이용약관 · 개인정보처리방침 링크 패널을 이 채널에 올려요', ...guildOnly },
-  { name: '상단배너', description: '상단배너 현재 가격을 봐요 (관리자는 카테고리 · 접두사 · 가격 설정)', contexts: [0], integration_types: [0] },
+  { name: '상단배너', description: '상단배너 현재 가격을 채널에 올려요 (모두에게 보여요)', contexts: [0], integration_types: [0] },
   { name: '파트너신청', description: '이 채널에 파트너 신청 패널을 올려요 (조건 표시 · 1시간마다 자동 갱신)', ...guildOnly },
   { name: '파트너설정', description: '파트너 신청 조건 · 로그 · 매일 오후 9시 홍보 글 · 웹후크 프로필 설정', ...guildOnly },
   { name: '입고패널', description: '이 채널에 랜덤장식 자동 입고 패널을 올려요 (관리자용)', ...guildOnly },
@@ -238,7 +238,7 @@ async function route(i, env, ctx) {
     vfs: handleCommunity, vf: handleCommunity,
     q: handleExtra, sg: handleExtra, emb: handleExtra, live: handleLive,
     pk: handlePerks, gw: handlePerks, inv: handleInvite, invs: handleInvite, rb: handleRandomBox, rbs: handleRandomBox, grd: handleGuard, pf: handleProfit, dbk: handleDataBackup, mb: handleMBoost, mbs: handleMBoost, slog: handleServerLog, ir: (c) => (c.args[1] === 'me' ? myRank(c) : null), ce: handleChatEvent,
-    lg: handleLegal, bn: handleBanner, bns: handleBanner, bst: handleBoost, bsts: handleBoostAdmin, pt: handlePartner, pts: handlePartner, rs: handleRestock, rk: handleResellerDiscord, ai: handleAI, ais: handleAI, aia: handleAssistant, tka: handleAssistant, sty: handleStylist, tr: (c) => (c.args[1] === 'me' ? myTierView(c) : null),
+    lg: handleLegal, bn: handleBanner, bnp: handleBanner, bns: handleBanner, bst: handleBoost, bsts: handleBoostAdmin, pt: handlePartner, pts: handlePartner, rs: handleRestock, rk: handleResellerDiscord, ai: handleAI, ais: handleAI, aia: handleAssistant, tka: handleAssistant, sty: handleStylist, tr: (c) => (c.args[1] === 'me' ? myTierView(c) : null),
   };
   // 블랙리스트: 구매 · 충전 · 티켓 · 건의 이용 제한 (추첨은 참여 시 따로 검사)
   if (BLOCKABLE.has(ns) && !c.admin) {
