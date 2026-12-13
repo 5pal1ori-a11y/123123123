@@ -12,6 +12,7 @@ import { TEMPLATE_PANELS } from './template.js';
 import { profitPanel } from './profit.js';
 import { rankPanel as inviteRankPanel } from './invrank.js';
 import { chatEventPanel } from './chatevent.js';
+import { statusPanel } from './status.js';
 
 async function stockPanel(env, gid) {
   // 자판기와 같은 정보로 (선택장식 · 상단배너 · 부스트 · 주문 즉시 발급 상품을 각각 맞게 표시)
@@ -118,6 +119,7 @@ export const PANELS = {
   profit: { every: 10, label: '차액 계산기', build: profitPanel },
   irank: { every: 5, label: '초대 랭킹', build: inviteRankPanel },
   cevent: { every: 5, label: '채팅 이벤트', build: chatEventPanel },
+  status: { every: 5, label: '서버 상태', build: statusPanel },
 };
 
 const listOf = (cfg, type) => (cfg.live?.[type] || (type === 'queue' ? cfg.queuePanels : null) || []);

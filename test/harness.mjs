@@ -344,7 +344,7 @@ console.log('setup');
 await worker.fetch(new Request('https://deco.test/health'), env, ctx);
 const s = await worker.fetch(new Request('https://deco.test/setup?key=k'), env, ctx);
 await QDB.prepare("INSERT OR IGNORE INTO kv (k, v) VALUES ('mig:price:20261206', '[]')").run();
-expect(s.status === 200 && (await s.text()).includes('명령어 31개 등록'), '/setup 명령어 등록');
+expect(s.status === 200 && (await s.text()).includes('명령어 32개 등록'), '/setup 명령어 등록');
 for (let k = 0; k < 4; k++) await worker.fetch(new Request('https://deco.test/setup?key=k'), env, ctx);
 const emo = await QDB.prepare('SELECT COUNT(*) n FROM app_emojis').first();
 expect(emo.n === 48, '이모지 48개 업로드', emo);
@@ -621,6 +621,34 @@ const sp = lastCall((c) => c.method === 'PATCH' && c.path.startsWith('/channels/
 expect(sp && textOf(sp.body).includes('**3개**'), '입고 즉시 재고 패널 갱신', sp?.body);
 r = await click('live:r:stock');
 expect(r.type === 7 && textOf(r).includes('재고 현황'), '재고 패널 새로고침 버튼');
+{ // 서버 상태 (/서버상태 · 5분마다 확인 · 24시간 기록)
+  const keepHook = MOCK.hook;
+  MOCK.hook = (m, p, b, J) => (m === 'GET' && p === '/users/@me' ? J({ id: 'bot' }) : keepHook?.(m, p, b, J));
+  let SREQ = null;
+  env.IMG = { fetch: async (u, init) => { if (u.endsWith('/status')) SREQ = JSON.parse(init.body); return u.endsWith('/ping') ? new Response('not found', { status: 404 }) : new Response(new Uint8Array([137, 80, 78, 71]), { headers: { 'content-type': 'image/png' } }); } };
+  env.WEB_GUILD_ID = 'g1';
+  await QDB.prepare("DELETE FROM kv WHERE k = 'status:hist'").run();
+  r = await cmd('서버상태', [], { channel: 'status_ch' });
+  const post = lastCall((c) => c.method === 'POST' && c.path === '/channels/status_ch/messages');
+  const names = (SREQ?.rows || []).map((x) => x.name);
+  expect(post && post.files?.[0]?.name === 'status.png' && SREQ?.ok === true && SREQ.overall === '모두 정상이에요' && names.join() === '웹서버,디스코드 봇,데이터베이스,이미지 서버'
+    && SREQ.rows.every((x) => x.ok && x.bars.length === 48 && x.bars.at(-1) === 1 && x.pct === '100%') && textOf(post.body).includes('attachment://status.png'), '/서버상태 → 상태 이미지 (4개 서비스 · 24시간 막대 · 100%)', { SREQ, post: post && post.files });
+  // 데이터베이스가 안 되면 → 문제 표시 · 비율 내려감
+  const realDB = env.DB;
+  const hist = JSON.parse((await QDB.prepare("SELECT v FROM kv WHERE k = 'status:hist'").first()).v);
+  hist.push({ t: Math.floor(Date.now() / 1000), r: { web: [true, 5], bot: [true, 5], db: [false, 8000], img: [true, 5] } });
+  await QDB.prepare("UPDATE kv SET v = ? WHERE k = 'status:hist'").bind(JSON.stringify(hist)).run();
+  r = await click('live:r:status'); await flush();
+  const dbr = SREQ.rows.find((x) => x.name === '데이터베이스');
+  expect(SREQ.ok === false && SREQ.overall === '1개 문제가 있어요' && !dbr.ok && dbr.pct === '50.0%' && dbr.bars.at(-1) === 0, '서비스 하나가 안 되면 문제 표시 · 24시간 비율 · 빨간 칸', dbr);
+  env.IMG = { fetch: async () => new Response('x', { status: 500 }) };
+  r = await click('live:r:status');
+  expect(r.type === 7 && textOf(r).includes('서버 상태') && textOf(r).includes('데이터베이스'), '이미지를 못 만들면 글자 서버 상태로');
+  delete env.IMG; delete env.WEB_GUILD_ID; MOCK.hook = keepHook; void realDB;
+  await QDB.prepare("DELETE FROM kv WHERE k IN ('status:hist', 'site:landing')").run(); // 상태 확인이 만든 소개 데이터 캐시도 지워요
+  const cfgS = JSON.parse((await QDB.prepare("SELECT data FROM guild_config WHERE guild_id='g1'").first()).data);
+  delete cfgS.live.status; await QDB.prepare("UPDATE guild_config SET data = ? WHERE guild_id='g1'").bind(JSON.stringify(cfgS)).run();
+}
 calls.length = 0;
 await worker.scheduled({ scheduledTime: Date.UTC(2026, 11, 5, 10, 0) }, env, ctx); await flush();
 const patched = calls.filter((c) => c.method === 'PATCH').map((c) => c.path.split('/')[2]);

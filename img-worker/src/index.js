@@ -6,6 +6,7 @@
 // POST /shop-gif { items: [{ deco, avatar }…], frames, width } → image/gif (자판기 배너 · 장식이 궤도를 따라 돌아요)
 // POST /verify-banner { decos: [장식 그림 주소…] } → image/png (인증 화면 · 흩어진 실제 장식)
 // POST /stock { sum: [{ t, on }], groups: [{ name, items: [{ name, price, badge, kind: on|info|out }] }] } → image/png (재고 현황 · 흑백 카드)
+// POST /status { overall, ok, when, rows: [{ name, ok, sub, pct, bars: [1|0|-1 × 48] }] } → image/png (서버 상태)
 // POST /review { stars, text, name, product, date, avatar } → image/png (따옴표형)
 // POST /welcome { style: center|side|card, name, count, date, avatar, deco, bg: [장식 그림 주소…] } → image/png (실제 디스코드 장식 그림을 받아서 그려요)
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
@@ -126,6 +127,50 @@ function stockSvg(d) {
 <text x="${X + 76}" y="89" font-size="28" fill="#ffffff" letter-spacing="-0.3">A+ DECO</text>
 <text x="${X}" y="148" font-size="22" fill="#7a7a7a" letter-spacing="5">STOCK</text>
 <text x="${X - 2}" y="214" font-size="72" fill="#ffffff" letter-spacing="-3">재고 현황</text>${sums}
+${body}</g></svg>`;
+}
+
+// 서버 상태 (흑백 · 도트): 서비스마다 점 · 이름 · 응답 시간 · 24시간 막대(30분 × 48칸) · 정상 비율
+function statusSvg(d) {
+  b64cache.ap ||= toB64(AP_WHITE);
+  const W = 1200, X = 90, RH = 104, BX = 470, BW = 470;
+  const rows = (Array.isArray(d.rows) ? d.rows : []).slice(0, 8);
+  let y = 300, body = '';
+  rows.forEach((r, i) => {
+    const mid = y + RH / 2;
+    const nm = fit(r.name, 32, BX - X - 60, 20);
+    body += r.ok ? `<circle cx="${X + 8}" cy="${mid - 12}" r="14" fill="#34d399" fill-opacity=".16"/><circle cx="${X + 8}" cy="${mid - 12}" r="7" fill="#34d399"/>`
+      : `<circle cx="${X + 8}" cy="${mid - 12}" r="14" fill="#f87171" fill-opacity=".16"/><circle cx="${X + 8}" cy="${mid - 12}" r="7" fill="#f87171"/>`;
+    body += `<text x="${X + 36}" y="${mid - 12 + nm.z * 0.36}" font-size="${nm.z}" fill="#ffffff" letter-spacing="-0.8">${esc(nm.t)}</text>`;
+    body += `<text x="${X + 36}" y="${mid + 26}" font-size="21" fill="${r.ok ? '#7d7d7d' : '#f87171'}">${esc(clean(r.sub || ''))}</text>`;
+    const bars = Array.isArray(r.bars) ? r.bars.slice(-48) : [];
+    const n = 48, gap = 3, bw = (BW - gap * (n - 1)) / n;
+    for (let k = 0; k < n; k++) {
+      const v = bars[k - (n - bars.length)] ?? -1;
+      body += `<rect x="${(BX + k * (bw + gap)).toFixed(1)}" y="${mid - 26}" width="${bw.toFixed(1)}" height="42" rx="2.5" fill="${v === 1 ? '#e8e8e8' : v === 0 ? '#f87171' : '#1f1f1f'}"/>`;
+    }
+    const pc = fit(r.pct || '-', 40, 150, 26);
+    body += `<text x="${W - X}" y="${mid - 2}" font-size="${pc.z}" text-anchor="end" fill="#ffffff" letter-spacing="-1.5">${esc(pc.t)}</text><text x="${W - X}" y="${mid + 26}" font-size="18" text-anchor="end" fill="#6b6b6b">24시간</text>`;
+    if (i < rows.length - 1) body += `<rect x="${X}" y="${y + RH - 1}" width="${W - X * 2}" height="1" fill="#171717"/>`;
+    y += RH;
+  });
+  body += `<text x="${BX}" y="${y + 28}" font-size="18" fill="#5c5c5c">24시간 전</text><text x="${BX + BW}" y="${y + 28}" font-size="18" text-anchor="end" fill="#5c5c5c">지금</text>`;
+  const H = y + 70;
+  let dots = '';
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 14; c++) { const o = Math.max(0, (c - 2) / 12) * (1 - r / 4) * 0.45; if (o > 0.02) dots += `<circle cx="${620 + c * 40}" cy="${50 + r * 40}" r="${2.5 + o * 4}" fill="#ffffff" fill-opacity="${o.toFixed(2)}"/>`; }
+  const ov = fit(d.overall || "", 30, 420, 20), ovw = widthOf(ov.t, ov.z) * 0.84;
+  const col = d.ok ? '#34d399' : '#f87171';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<rect width="${W}" height="${H}" fill="#090909"/>${dots}
+<image href="data:image/png;base64,${b64cache.ap}" x="${X}" y="62" width="64" height="34" preserveAspectRatio="xMinYMid meet"/>
+<g font-family="${SLOTS.family || 'Pretendard'}" font-weight="900">
+<text x="${X + 76}" y="89" font-size="28" fill="#ffffff" letter-spacing="-0.3">A+ DECO</text>
+<text x="${X}" y="148" font-size="22" fill="#7a7a7a" letter-spacing="5">STATUS</text>
+<text x="${X - 2}" y="214" font-size="72" fill="#ffffff" letter-spacing="-3">서버 상태</text>
+<circle cx="${W - X - ovw - 22}" cy="${186}" r="16" fill="${col}" fill-opacity=".18"/><circle cx="${W - X - ovw - 22}" cy="186" r="8" fill="${col}"/>
+<text x="${W - X}" y="${186 + ov.z * 0.36}" font-size="${ov.z}" text-anchor="end" fill="#ffffff" letter-spacing="-0.8">${esc(ov.t)}</text>
+<text x="${W - X}" y="232" font-size="19" text-anchor="end" fill="#6b6b6b">${esc(clean(d.when || ''))}</text>
+<rect x="${X}" y="262" width="${W - X * 2}" height="1.5" fill="#1e1e1e"/>
 ${body}</g></svg>`;
 }
 
@@ -388,12 +433,12 @@ export default {
       const d = await request.json().catch(() => ({}));
       return new Response(await shopGif(d), { headers: { 'content-type': 'image/gif', 'cache-control': 'no-store' } });
     }
-    const kind = { '/stock': 'stock', '/boost-log': 'boost', '/purchase-log': 'buy', '/welcome': 'welcome', '/review': 'review', '/shop-banner': 'shop', '/verify-banner': 'verify' }[url.pathname];
+    const kind = { '/status': 'status', '/stock': 'stock', '/boost-log': 'boost', '/purchase-log': 'buy', '/welcome': 'welcome', '/review': 'review', '/shop-banner': 'shop', '/verify-banner': 'verify' }[url.pathname];
     if (request.method !== 'POST' || !kind) return new Response('not found', { status: 404 });
     ready ||= initWasm(wasm);
     await ready;
     const d = await request.json().catch(() => ({}));
-    const r = new Resvg(kind === 'welcome' ? await welcomeSvg(d) : kind === 'review' ? await reviewSvg(d) : kind === 'shop' ? await shopSvg(d) : kind === 'verify' ? await verifySvg(d) : kind === 'stock' ? stockSvg(d) : kind === 'buy' ? buySvg(d) : boostSvg(d), { font: { fontBuffers: [new Uint8Array(FONT)], defaultFontFamily: SLOTS.family || 'Pretendard', loadSystemFonts: false }, fitTo: { mode: 'original' } });
+    const r = new Resvg(kind === 'welcome' ? await welcomeSvg(d) : kind === 'review' ? await reviewSvg(d) : kind === 'shop' ? await shopSvg(d) : kind === 'verify' ? await verifySvg(d) : kind === 'stock' ? stockSvg(d) : kind === 'status' ? statusSvg(d) : kind === 'buy' ? buySvg(d) : boostSvg(d), { font: { fontBuffers: [new Uint8Array(FONT)], defaultFontFamily: SLOTS.family || 'Pretendard', loadSystemFonts: false }, fitTo: { mode: 'original' } });
     const im = r.render();
     const png = im.asPng();
     im.free(); r.free(); // 메모리에서 바로 지워요

@@ -87,6 +87,7 @@ export const COMMANDS = [
     ] }],
   },
   { name: '재고상태', description: '이 채널에 제품별 재고 패널을 올려요 (3분마다 자동 갱신)', ...guildOnly },
+  { name: '서버상태', description: '이 채널에 서버 상태 패널을 올려요 (웹서버 · 봇 · DB · 24시간 기록 · 5분마다 갱신)', ...guildOnly },
   { name: '구매랭킹', description: '이 채널에 구매 랭킹 패널을 올려요 (1시간마다 자동 갱신)', ...guildOnly },
   {
     name: '추첨', description: '이 채널에 추첨을 열어요 (마감되면 자동 추첨)', ...guildOnly,
@@ -195,6 +196,7 @@ async function route(i, env, ctx) {
       case '인증설정': return cmdVerifySettings(c);
       case '대기현황': return postPanel(c, 'queue');
       case '재고상태': return postPanel(c, 'stock');
+      case '서버상태': return postPanel(c, 'status');
       case '템플릿': { const k = c.i.data.options?.find((o) => o.name === '상품')?.value; return postPanel(c, ['kk', 'rdeco', 'rbundle', 'nitro', 'boost'].includes(k) ? `tpl_${k}` : 'tpl_kk'); }
       case '구매랭킹': return postPanel(c, 'rank');
       case '익명건의함': return cmdSuggest(c);
@@ -633,6 +635,7 @@ const handler = {
       await cronSupply(env, new Date(event.scheduledTime || Date.now())).catch((err) => console.log('supply', err.message));
       await indexDeco(env).catch((err) => console.log('deco index', err.message));
       await cronPartners(env, new Date(event.scheduledTime || Date.now())).catch((err) => console.log('partners', err.message));
+      await (await import('./status.js')).cronStatus(env, new Date(event.scheduledTime || Date.now()).getUTCMinutes()).catch((err) => console.log('status', err.message));
       await cronPanels(env, new Date(event.scheduledTime || Date.now()).getUTCMinutes()).catch((err) => console.log('panels', err.message));
     })());
   },
