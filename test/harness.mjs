@@ -2613,7 +2613,9 @@ console.log('데이터 백업');
   await QDB.prepare("UPDATE users SET balance = 0 WHERE guild_id = 'g1'").run();
   await QDB.prepare('DELETE FROM orders').run();
   r = await click('dbk:xlsx', { admin: true, user: { id: '900000000000000555', username: 'subadmin' } });
-  expect(textOf(r).includes('서버 주인만'), '손님 명단 엑셀은 서버 주인만');
+  expect(r.type === 5 && (r.data.flags & 64), '손님 명단 엑셀은 서버 주인이 아닌 관리자도');
+  r = await click('dbk:xlsx', { admin: false, user: { id: '900000000000000556', username: 'nobody' } });
+  expect(textOf(r).includes('관리자만'), '일반 멤버는 손님 명단 엑셀 못 받음');
   const xo = await QDB.prepare("INSERT INTO orders (guild_id, user_id, product_name, qty, total, created_at) VALUES ('g1', ?, '엑셀 시험 & 제품', 2, 4800, ?) RETURNING id").bind(USER.id, Math.floor(Date.now() / 1000)).first();
   r = await click('dbk:xlsx', { admin: true, user: ADMIN }); await flush();
   {

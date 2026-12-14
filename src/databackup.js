@@ -175,7 +175,7 @@ async function view(c, asUpdate, note) {
       ['보관 중', `${list.length}개`],
       ['디스코드 사본', cfg.dataBackup?.channel ? `<#${cfg.dataBackup.channel}> (파일로 올려요)` : '미설정 · 아래에서 **비공개 채널**을 골라주세요'],
     ])),
-    text('-# 백업 파일에는 선물 링크 · 잔액 같은 민감한 정보가 들어 있어요. 디스코드 사본 채널은 서버 주인만 볼 수 있게 해주세요\n-# 복원 · 내려받기 · 채널 설정은 **서버 주인**만 할 수 있어요'),
+    text('-# 백업 파일에는 선물 링크 · 잔액 같은 민감한 정보가 들어 있어요. 디스코드 사본 채널은 서버 주인만 볼 수 있게 해주세요\n-# 복원 · 백업 내려받기 · 채널 설정은 **서버 주인**만 · 손님 명단 엑셀은 관리자 누구나'),
     note ? text(`-# ${note}`) : null,
     row(channelSelect('dbk:ch', '백업 파일을 올릴 비공개 채널', cfg.dataBackup?.channel)),
     row(btn('dbk:now', '지금 백업', 'folder', { style: 1 }), btn('dbk:restore', '복원', 'back', { disabled: !list.length }), btn('dbk:dl', '내려받기', 'send', { disabled: !list.length })),
@@ -244,9 +244,7 @@ export async function handleDataBackup(c) {
       } catch (err) { return msg(fail(`백업하지 못했어요 (${err.message})`)); }
     });
   }
-  const isOwner = c.uid === await ownerOf(env, gid).catch(() => null);
-  if (!isOwner) return reply(fail('서버 주인만 할 수 있어요'));
-  if (act === 'xlsx') { // 손님 명단 엑셀: 누른 사람에게만 파일로
+  if (act === 'xlsx') { // 손님 명단 엑셀: 관리자 누구나 · 누른 사람에게만 파일로
     return c.defer(async () => {
       try {
         const r = await customerXlsx(env, gid);
@@ -260,6 +258,8 @@ export async function handleDataBackup(c) {
       } catch (err) { return msg(fail(`엑셀을 만들지 못했어요 (${err.message})`)); }
     }, { ephemeralNew: true });
   }
+  const isOwner = c.uid === await ownerOf(env, gid).catch(() => null);
+  if (!isOwner) return reply(fail('서버 주인만 할 수 있어요'));
   if (act === 'ch') {
     await setConfig(env, gid, (cf) => { cf.dataBackup = { ...(cf.dataBackup || {}), channel: c.values?.[0] || null }; });
     await adminLog(env, await getConfig(env, gid), c.uid, '데이터 백업 채널 변경', c.values?.[0] ? `<#${c.values[0]}>` : '해제').catch(() => {});
