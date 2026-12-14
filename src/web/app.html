@@ -3198,7 +3198,7 @@ async function aCharges(v, st) {
 let UQ = '';
 async function aUsers(v, id) {
   if (id !== undefined) UQ = String(id).trim();
-  v.innerHTML = aHead('사용자 관리', '디스코드 사용자 ID로 조회하고 잔액 · 이용 제한 · 입금자명을 관리해요.')
+  v.innerHTML = aHead('사용자 관리', '디스코드 사용자 ID로 조회하고 잔액 · 이용 제한 · 입금자명을 관리해요.', `<a class="btn btn-secondary btn-sm" href="/api/admin/customers.xlsx" download>${ic('receipt')}손님 명단 엑셀</a>`)
     + `<div class="card"><div class="filter-bar" style="border:0"><label class="search affix"><span class="sr">사용자 ID</span><span class="pfx">${ic('search')}</span><input class="input" id="uq" inputmode="numeric" placeholder="사용자 ID (디스코드에서 우클릭 → ID 복사)" value="${esc(UQ)}" onkeydown="if(event.key==='Enter')aUsers($('#aView'),this.value)"></label><button class="btn btn-primary btn-sm" onclick="aUsers($('#aView'),$('#uq').value)">조회</button></div></div>
     <div id="uCard" style="margin-top:16px"></div>`;
   if (!UQ) { $('#uCard').innerHTML = `<div class="card">${empty('users', '조회할 사용자 ID를 입력하세요', '주문 · 충전 목록의 사용자 아래 숫자가 ID예요')}</div>`; return; }

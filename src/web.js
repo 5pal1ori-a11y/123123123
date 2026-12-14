@@ -606,6 +606,17 @@ async function adminApi(request, env, ctx, path, s) {
   const n = (v) => parseInt(String(v ?? '').replace(/[,\s원%]/g, ''), 10);
 
   switch (path) {
+    case 'customers.xlsx': { // 손님 명단 엑셀 (누적 충전 · 구매 기록 · 현재 잔액) — /데이터백업 버튼과 같은 파일
+      const { customerXlsx } = await import('./databackup.js');
+      const r = await customerXlsx(env, gid);
+      await log('손님 명단 엑셀 내려받기', `충전 ${r.users}명 · 주문 ${r.orders}건`).catch(() => {});
+      const d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', '_').replace(':', '');
+      return new Response(r.data, { headers: {
+        'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'content-disposition': `attachment; filename="customers_${d}.xlsx"; filename*=UTF-8''${encodeURIComponent(`손님명단_${d}.xlsx`)}`,
+        'cache-control': 'no-store',
+      } });
+    }
     case 'overview': return json(await overview(env, gid, url.searchParams.get('days') === '30' ? 30 : 7));
 
     case 'resellers': return json(await adminResellers(env, gid));

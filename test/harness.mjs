@@ -840,6 +840,13 @@ w = await wj('/api/admin/overview', { sid: 's_user' });
 expect(w.status === 403, '일반 유저 관리자 API 차단');
 w = await wj('/api/admin/overview', { sid: 's_admin' });
 expect(w.status === 200 && w.data.series.length === 7 && w.data.sales.month.s > 0, '대시보드 통계', w.data?.sales);
+{
+  let x = await webReq('/api/admin/customers.xlsx', { sid: 's_user' });
+  expect(x.status === 403, '웹 손님 명단 엑셀: 일반 사용자 차단');
+  x = await webReq('/api/admin/customers.xlsx', { sid: 's_admin' });
+  const buf = new Uint8Array(await x.arrayBuffer()), raw = new TextDecoder().decode(buf);
+  expect(x.status === 200 && /spreadsheetml/.test(x.headers.get('content-type')) && /attachment; filename="customers_.+\.xlsx"/.test(x.headers.get('content-disposition')) && buf[0] === 0x50 && buf[1] === 0x4b && raw.includes('name="누적 충전"') && raw.includes('name="현재 잔액"'), '웹 관리자 → 손님 명단 엑셀 내려받기', x.headers.get('content-disposition'));
+}
 w = await wj('/api/admin/product', { sid: 's_admin', body: { category_id: 1, name: '웹 제품', price: '3,000' } });
 expect(w.data.ok, '웹에서 제품 추가');
 const wp = (await QDB.prepare("SELECT id FROM products WHERE name = '웹 제품'").first()).id;
