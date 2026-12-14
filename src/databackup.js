@@ -4,6 +4,7 @@
 import { text, sep, container, row, btn, select, channelSelect, reply, update, msg, fail, ok, now, ts, head, rows, e } from './ui.js';
 import { getConfig, setConfig, adminLog, kvGet, kvSet, randomKey } from './store.js';
 import { rest, send } from './discord.js';
+import { makeXlsx } from './xlsx.js';
 
 const KEEP = 30;
 // 다시 만들 수 있는 캐시 · 세션 · 비밀값은 빼요
@@ -178,11 +179,57 @@ async function view(c, asUpdate, note) {
     note ? text(`-# ${note}`) : null,
     row(channelSelect('dbk:ch', '백업 파일을 올릴 비공개 채널', cfg.dataBackup?.channel)),
     row(btn('dbk:now', '지금 백업', 'folder', { style: 1 }), btn('dbk:restore', '복원', 'back', { disabled: !list.length }), btn('dbk:dl', '내려받기', 'send', { disabled: !list.length })),
+    row(btn('dbk:xlsx', '손님 명단 엑셀 (충전 · 구매 · 잔액)', 'folder')),
   );
   return asUpdate ? update(v) : reply(v);
 }
 
 export const cmdDataBackup = (c) => view(c, false);
+
+// 손님 명단 엑셀 (시트 3개: 누적 충전 · 구매 기록 · 현재 잔액) · 이름은 서버 멤버 목록에서 (나간 사람은 아이디로 찾아봐요)
+const kst = (sec) => (sec ? new Date((sec + 9 * 3600) * 1000).toISOString().slice(0, 16).replace('T', ' ') : '');
+async function memberNames(env, gid, ids) {
+  const names = new Map();
+  try {
+    for (let after = '0', k = 0; k < 20; k++) {
+      const list = await rest(env, 'GET', `/guilds/${gid}/members?limit=1000&after=${after}`);
+      for (const m of list || []) names.set(m.user.id, { nick: m.nick || m.user.global_name || m.user.username, user: m.user.username, here: true });
+      if (!list || list.length < 1000) break;
+      after = list[list.length - 1].user.id;
+    }
+  } catch { /* 멤버 목록을 못 읽으면 아래에서 하나씩 */ }
+  let left = 150; // 서버에 없는 사람은 하나씩 (너무 많으면 아이디만)
+  for (const id of ids) {
+    if (names.has(id) || left-- <= 0) continue;
+    const u = await rest(env, 'GET', `/users/${id}`).catch(() => null);
+    if (u) names.set(id, { nick: u.global_name || u.username, user: u.username, here: false });
+  }
+  return names;
+}
+export async function customerXlsx(env, gid) {
+  const { results: users } = await env.DB.prepare('SELECT user_id, balance, total_charged, total_spent FROM users WHERE guild_id = ? AND (balance != 0 OR total_charged != 0 OR total_spent != 0)').bind(gid).all();
+  const { results: ch } = await env.DB.prepare("SELECT user_id, COUNT(*) AS n, MAX(done_at) AS last FROM charges WHERE guild_id = ? AND status = 'approved' GROUP BY user_id").bind(gid).all();
+  const { results: orders } = await env.DB.prepare('SELECT id, user_id, product_name, qty, total, created_at FROM orders WHERE guild_id = ? ORDER BY id DESC LIMIT 50000').bind(gid).all();
+  const ids = [...new Set([...users.map((u) => u.user_id), ...orders.map((o) => o.user_id)])];
+  const names = await memberNames(env, gid, ids);
+  const nm = (id) => names.get(id)?.nick || '', un = (id) => names.get(id)?.user || '', here = (id) => (names.get(id) ? (names.get(id).here ? '있음' : '나감') : '?');
+  const chOf = new Map(ch.map((x) => [x.user_id, x]));
+  const charged = users.filter((u) => u.total_charged > 0).sort((a, b) => b.total_charged - a.total_charged);
+  const bal = users.filter((u) => u.balance !== 0).sort((a, b) => b.balance - a.balance);
+  const sum = (a, k) => a.reduce((t, x) => t + (x[k] || 0), 0);
+  const sheets = [
+    { name: '누적 충전', widths: [6, 18, 16, 22, 14, 10, 18, 14, 8], rows: [['순위', '닉네임', '사용자명', '아이디', '누적 충전', '충전 횟수', '마지막 충전', '누적 구매', '서버'],
+      ...charged.map((u, i) => [i + 1, nm(u.user_id), un(u.user_id), u.user_id, u.total_charged, chOf.get(u.user_id)?.n || 0, kst(chOf.get(u.user_id)?.last), u.total_spent, here(u.user_id)]),
+      ['합계', `${charged.length}명`, '', '', sum(charged, 'total_charged'), sum(ch, 'n'), '', sum(charged, 'total_spent'), '']] },
+    { name: '구매 기록', widths: [9, 18, 18, 16, 22, 30, 7, 12], rows: [['주문번호', '일시 (한국)', '닉네임', '사용자명', '아이디', '제품', '수량', '금액'],
+      ...orders.map((o) => [o.id, kst(o.created_at), nm(o.user_id), un(o.user_id), o.user_id, o.product_name, o.qty, o.total]),
+      ['합계', `${orders.length}건`, '', '', '', '', sum(orders, 'qty'), sum(orders, 'total')]] },
+    { name: '현재 잔액', widths: [6, 18, 16, 22, 14, 14, 14, 8], rows: [['순위', '닉네임', '사용자명', '아이디', '현재 잔액', '누적 충전', '누적 구매', '서버'],
+      ...bal.map((u, i) => [i + 1, nm(u.user_id), un(u.user_id), u.user_id, u.balance, u.total_charged, u.total_spent, here(u.user_id)]),
+      ['합계', `${bal.length}명`, '', '', sum(bal, 'balance'), '', '', '']] },
+  ];
+  return { data: makeXlsx(sheets), users: charged.length, orders: orders.length, balance: sum(bal, 'balance'), capped: orders.length >= 50000 };
+}
 
 export async function handleDataBackup(c) {
   const [, act, a1] = c.args;
@@ -199,6 +246,20 @@ export async function handleDataBackup(c) {
   }
   const isOwner = c.uid === await ownerOf(env, gid).catch(() => null);
   if (!isOwner) return reply(fail('서버 주인만 할 수 있어요'));
+  if (act === 'xlsx') { // 손님 명단 엑셀: 누른 사람에게만 파일로
+    return c.defer(async () => {
+      try {
+        const r = await customerXlsx(env, gid);
+        await adminLog(env, await getConfig(env, gid), c.uid, '손님 명단 엑셀 내려받기', `충전 ${r.users}명 · 주문 ${r.orders}건`).catch(() => {});
+        const name = `손님명단_${kstName(now())}.xlsx`;
+        return { ...msg(container('sky',
+          text(head('folder', '손님 명단 엑셀', '시트 3개 · 누적 충전 · 구매 기록 · 현재 잔액')),
+          text(rows([['누적 충전', `${r.users}명`], ['구매 기록', `${r.orders.toLocaleString('ko-KR')}건${r.capped ? ' (최근 5만 건)' : ''}`], ['잔액 합계', `${r.balance.toLocaleString('ko-KR')}원`]])),
+          text('-# 잔액 · 충전 기록이 들어 있어요. 다른 곳에 올리지 마세요'),
+        )), _files: [{ name, data: r.data, type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }] };
+      } catch (err) { return msg(fail(`엑셀을 만들지 못했어요 (${err.message})`)); }
+    }, { ephemeralNew: true });
+  }
   if (act === 'ch') {
     await setConfig(env, gid, (cf) => { cf.dataBackup = { ...(cf.dataBackup || {}), channel: c.values?.[0] || null }; });
     await adminLog(env, await getConfig(env, gid), c.uid, '데이터 백업 채널 변경', c.values?.[0] ? `<#${c.values[0]}>` : '해제').catch(() => {});

@@ -2612,6 +2612,19 @@ console.log('데이터 백업');
   const nOrders = (await QDB.prepare('SELECT COUNT(*) n FROM orders').first()).n;
   await QDB.prepare("UPDATE users SET balance = 0 WHERE guild_id = 'g1'").run();
   await QDB.prepare('DELETE FROM orders').run();
+  r = await click('dbk:xlsx', { admin: true, user: { id: '900000000000000555', username: 'subadmin' } });
+  expect(textOf(r).includes('서버 주인만'), '손님 명단 엑셀은 서버 주인만');
+  const xo = await QDB.prepare("INSERT INTO orders (guild_id, user_id, product_name, qty, total, created_at) VALUES ('g1', ?, '엑셀 시험 & 제품', 2, 4800, ?) RETURNING id").bind(USER.id, Math.floor(Date.now() / 1000)).first();
+  r = await click('dbk:xlsx', { admin: true, user: ADMIN }); await flush();
+  {
+    const ed = lastCall((c) => c.method === 'PATCH' && /messages\/@original/.test(c.path) && c.files?.[0]?.name?.endsWith('.xlsx'));
+    const f = ed?.files?.[0], raw = f?.text || '';
+    const bal = (await QDB.prepare("SELECT SUM(balance) s FROM users WHERE guild_id = 'g1'").first()).s;
+    const anyOrder = { product_name: '엑셀 시험 & 제품' };
+    expect(r.type === 5 && (r.data.flags & 64) && f && raw.startsWith('PK') && f.name.endsWith('.xlsx') && /name="누적 충전"/.test(raw) && /name="구매 기록"/.test(raw) && /name="현재 잔액"/.test(raw) && raw.includes(USER.id) && raw.includes(anyOrder.product_name.replace(/&/g, '&amp;')) && textOf(ed.body).includes(`${Number(bal).toLocaleString('ko-KR')}원`), '손님 명단 엑셀 (시트 3개 · 누른 사람에게만 · 잔액 합계)', { name: f?.name, body: textOf(ed?.body).slice(0, 300) });
+    if (process.env.XLSX_OUT) { const { customerXlsx } = await import(join(root, 'src/databackup.js')); (await import('node:fs')).writeFileSync(process.env.XLSX_OUT, (await customerXlsx(withDB(env), 'g1')).data); }
+    await QDB.prepare('DELETE FROM orders WHERE id = ?').bind(xo.id).run();
+  }
   r = await click('dbk:restore', { admin: true, user: { id: '900000000000000555', username: 'subadmin' } });
   expect(textOf(r).includes('서버 주인만'), '복원은 서버 주인만');
   r = await click('dbk:restore', { admin: true, user: ADMIN });
