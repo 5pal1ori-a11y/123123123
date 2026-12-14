@@ -85,7 +85,11 @@ async function login(request, env) {
     client_id: env.DISCORD_APPLICATION_ID, response_type: 'code', scope: 'identify',
     redirect_uri: `${url.origin}/auth/callback`, state, prompt: 'none',
   });
-  return new Response(null, { status: 302, headers: { location: `https://discord.com/oauth2/authorize?${q}`, 'set-cookie': setCookie('deco_state', state, 600) } });
+  const headers = new Headers({ location: `https://discord.com/oauth2/authorize?${q}` });
+  headers.append('set-cookie', setCookie('deco_state', state, 600));
+  const next = url.searchParams.get('next'); // 로그인 뒤 돌아갈 곳 (이 사이트 안의 주소만)
+  if (safeNext(next)) headers.append('set-cookie', setCookie('deco_next', encodeURIComponent(next), 600));
+  return new Response(null, { status: 302, headers });
 }
 
 const page = (title, body) => new Response(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A+ DECO</title>
@@ -93,6 +97,8 @@ const page = (title, body) => new Response(`<!doctype html><html lang="ko"><head
 .c{max-width:400px;background:rgba(255,255,255,.88);border-radius:24px;padding:28px;text-align:center;box-shadow:0 24px 60px rgba(10,40,160,.35)}h1{font-size:20px;color:#0f1c4d}p{color:#4a5680;line-height:1.6}
 a{display:inline-block;margin-top:8px;padding:12px 20px;border-radius:14px;background:linear-gradient(135deg,#4f8dff,#2448e8);color:#fff;text-decoration:none;font-weight:700}</style></head>
 <body><div class="c"><h1>${title}</h1><p>${body}</p><a href="/">처음으로</a></div></body></html>`, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+
+const safeNext = (n) => typeof n === 'string' && /^\/[^/\\]/.test(n) && n.length < 200;
 
 async function callback(request, env) {
   const url = new URL(request.url);
@@ -119,8 +125,11 @@ async function callback(request, env) {
   const sid = randomKey(40);
   const s = { user: { id: user.id, username: user.username, global_name: user.global_name, avatar: user.avatar }, admin: info.admin, checkedAt: now() };
   await kvSet(env, `sess:${sid}`, JSON.stringify(s), SESSION_TTL);
-  const headers = new Headers({ location: '/' });
+  let next = cookie(request, 'deco_next');
+  try { next = next ? decodeURIComponent(next) : null; } catch { next = null; }
+  const headers = new Headers({ location: safeNext(next) ? next : '/' });
   headers.append('set-cookie', setCookie(COOKIE, sid, SESSION_TTL));
+  if (next) headers.append('set-cookie', setCookie('deco_next', '', 0));
   headers.append('set-cookie', setCookie('deco_state', '', 0));
   return new Response(null, { status: 302, headers });
 }
@@ -990,6 +999,8 @@ export async function handleWeb(request, env, ctx) {
     if (!(request.headers.get('content-type') || '').includes('application/json')) return err('bad request', 400);
   }
   const s = await session(request, env);
+  // 엑셀 주소를 로그인 없이 열면 (다른 앱에서 연 브라우저 등) 디스코드 로그인 → 끝나면 바로 내려받기
+  if (!s && request.method === 'GET' && p === '/api/admin/customers.xlsx') return new Response(null, { status: 302, headers: { location: `/auth/login?next=${encodeURIComponent(p)}` } });
   if (!s) return err('로그인이 필요해요', 401);
   try {
     if (api[1] === 'admin') {

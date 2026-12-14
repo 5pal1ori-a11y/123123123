@@ -846,6 +846,25 @@ expect(w.status === 200 && w.data.series.length === 7 && w.data.sales.month.s > 
   x = await webReq('/api/admin/customers.xlsx', { sid: 's_admin' });
   const buf = new Uint8Array(await x.arrayBuffer()), raw = new TextDecoder().decode(buf);
   expect(x.status === 200 && /spreadsheetml/.test(x.headers.get('content-type')) && /attachment; filename="customers_.+\.xlsx"/.test(x.headers.get('content-disposition')) && buf[0] === 0x50 && buf[1] === 0x4b && raw.includes('name="누적 충전"') && raw.includes('name="현재 잔액"'), '웹 관리자 → 손님 명단 엑셀 내려받기', x.headers.get('content-disposition'));
+  // 로그인 없이 엑셀 주소를 열면 → 디스코드 로그인 → 끝나면 그 주소로 돌아와 바로 내려받기
+  x = await webReq('/api/admin/customers.xlsx');
+  expect(x.status === 302 && x.headers.get('location') === '/auth/login?next=%2Fapi%2Fadmin%2Fcustomers.xlsx', '로그인 없이 엑셀 주소 → 로그인으로 이동', x.headers.get('location'));
+  x = await webReq('/auth/login?next=%2Fapi%2Fadmin%2Fcustomers.xlsx');
+  const sc = x.headers.get('set-cookie') || '';
+  const st = sc.match(/deco_state=([^;]+)/)?.[1], nx = sc.match(/deco_next=([^;]+)/)?.[1];
+  expect(x.status === 302 && st && nx === encodeURIComponent('/api/admin/customers.xlsx'), '로그인 시작할 때 돌아갈 주소 기억', sc);
+  x = await webReq('/auth/login?next=%2F%2Fevil.test');
+  expect(!(x.headers.get('set-cookie') || '').includes('deco_next=%2F%2Fevil'), '다른 사이트 주소는 기억하지 않음');
+  x = await webReq('/auth/login?next=%2Fapi%2Fadmin%2Fcustomers.xlsx');
+  const st2 = (x.headers.get('set-cookie') || '').match(/deco_state=([^;]+)/)?.[1];
+  const keepH = MOCK.hook;
+  MOCK.hook = (m, pth, b, J) => (m === 'POST' && pth === '/oauth2/token' ? J({ access_token: 'tok' }) : m === 'GET' && pth === '/users/@me' ? J(ADMIN) : keepH?.(m, pth, b, J));
+  const cb = await worker.fetch(new Request(`https://deco.test/auth/callback?code=c&state=${st2}`, { headers: { cookie: `deco_state=${st2}; deco_next=${nx}` } }), env, ctx); await flush();
+  MOCK.hook = keepH;
+  const sid2 = (cb.headers.get('set-cookie') || '').match(/deco_sess=([^;]+)/)?.[1];
+  expect(cb.status === 302 && cb.headers.get('location') === '/api/admin/customers.xlsx' && sid2 && /deco_next=;/.test(cb.headers.get('set-cookie')), '로그인 끝 → 엑셀 주소로 돌아감', { loc: cb.headers.get('location'), sc: cb.headers.get('set-cookie') });
+  x = await webReq('/api/admin/customers.xlsx', { sid: sid2 });
+  expect(x.status === 200 && /attachment/.test(x.headers.get('content-disposition') || ''), '돌아오면 바로 내려받기');
 }
 w = await wj('/api/admin/product', { sid: 's_admin', body: { category_id: 1, name: '웹 제품', price: '3,000' } });
 expect(w.data.ok, '웹에서 제품 추가');
